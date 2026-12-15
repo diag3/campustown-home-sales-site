@@ -25,11 +25,11 @@
     <section class="hero" aria-labelledby="page-title">
       <p class="eyebrow">A data report on place, price &amp; property</p>
       <h1 id="page-title">The College Town <em>Index</em></h1>
-      <p class="hero-copy">What do home sales reveal about the housing markets around America's college towns? Nine questions, answered with recorded sales data.</p>
+      <p class="hero-copy">What do home sales reveal about the housing markets around America's college towns? Ten questions, answered with recorded sales data.</p>
       <div class="report-meta" aria-label="Report scope">
         <span><strong>18</strong> cities</span>
         <span><strong>11</strong> campus areas</span>
-        <span><strong>Q1–Q6</strong> fixed · <strong>Q7–Q9</strong> interactive</span>
+        <span><strong>Q1–Q6</strong> fixed · <strong>Q7–Q10</strong> interactive</span>
       </div>
     </section>
 
@@ -42,7 +42,7 @@
     <div id="report" hidden>
       <div class="scope-note">
         <span class="scope-icon" aria-hidden="true">i</span>
-        <p>Q1–Q6 always use the complete dataset. Q7, Q8 and Q9 selections update only their own sections; they do not affect one another.</p>
+        <p>Q1–Q6 always use the complete dataset. Q7–Q10 selections update only their own sections; they do not affect one another.</p>
       </div>
 
       <section class="report-section" id="q1" aria-labelledby="q1-title">
@@ -242,6 +242,44 @@
         <div class="chart-panel" id="q9-chart"></div>
       </section>
 
+      <section class="report-section" id="q10" aria-labelledby="q10-title">
+        <div class="section-heading">
+          <span class="question-number">Q10</span>
+          <div>
+            <p class="section-kicker">Campus-area affordability</p>
+            <h2 id="q10-title">How far from campus are homes within budget?</h2>
+          </div>
+        </div>
+        <p class="answer" id="q10-answer" aria-live="polite"></p>
+        <div class="q10-controls">
+          <label for="q10-campus">Campus area
+            <select id="q10-campus" aria-describedby="q10-help"></select>
+          </label>
+          <label for="q10-budget">Maximum budget
+            <span class="q10-currency-input">
+              <span aria-hidden="true">$</span>
+              <input id="q10-budget" type="number" step="any" value="400000" inputmode="decimal" aria-describedby="q10-help">
+            </span>
+          </label>
+          <label for="q10-bedrooms">Minimum bedrooms
+            <select id="q10-bedrooms" aria-describedby="q10-help"></select>
+          </label>
+          <p class="control-note" id="q10-help">The budget ceiling is inclusive. Sales must also meet the $10,000–$5,000,000 valid-price rule; a higher budget does not include out-of-range prices. Missing distances are excluded from the median, not counted as zero.</p>
+        </div>
+        <div class="q10-metrics" aria-live="polite">
+          <div class="q10-metric">
+            <span>Median distance</span>
+            <strong id="q10-median-metric">—</strong>
+          </div>
+          <div class="q10-metric">
+            <span>Qualifying sales</span>
+            <strong id="q10-sales-metric">—</strong>
+            <small id="q10-distance-count"></small>
+          </div>
+        </div>
+        <div class="chart-panel" id="q10-chart"></div>
+      </section>
+
       <aside class="methods" aria-labelledby="methods-title">
         <p class="section-kicker">Reading the data</p>
         <h2 id="methods-title">Definitions &amp; limits</h2>
@@ -254,6 +292,7 @@
           <li><strong>Q7 bedroom count:</strong> An exact match on the reported bedroom count; blank values are excluded, not treated as zero. Q7 does not change the fixed Q1–Q6 results.</li>
           <li><strong>Q8 days on market:</strong> Contract date minus list date, with both dates required and zero-day sales included. The selected price endpoints are inclusive within the valid-price rule. Each city’s median and count use every qualifying dated sale; Q8 controls do not change Q1–Q7.</li>
           <li><strong>Q9 monthly sales:</strong> Count every row with a valid <code>sale_date</code> for the selected city and year, without a sale-price restriction or street-address deduplication. Months with no sales remain visible as zero.</li>
+          <li><strong>Q10 campus distance:</strong> Keep valid-price sales at or below the selected maximum budget and with at least the selected reported bedroom count. Report all qualifying sales, but calculate the median and ECDF only from rows with a valid <code>miles_to_campus</code> value. The budget and selections change only Q10.</li>
           <li>Sales are never deduplicated by street address. The dataset's <code>listing_id</code> identifies each row; <code>home_type</code> is not used to define property groups.</li>
         </ul>
       </aside>
@@ -262,7 +301,7 @@
     <footer class="site-footer">
       <p>Source: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
       <p>Figures are calculated in the browser from the complete CSV dataset. <a href="docs/data_description_sheet.md">Read the data description and quality notes</a>.</p>
-      <span class="footer-mark">THE COLLEGE TOWN INDEX <span aria-hidden="true">·</span> Q1–Q9</span>
+      <span class="footer-mark">THE COLLEGE TOWN INDEX <span aria-hidden="true">·</span> Q1–Q10</span>
     </footer>
   </main>
 </body>

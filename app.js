@@ -1465,6 +1465,331 @@ function initializeQ9(rows, cities) {
   update();
 }
 
+function calculateQ10(rows, selectedCampus, maximumBudget, minimumBedrooms) {
+  if (!Number.isFinite(maximumBudget)) {
+    throw new Error("The Q10 maximum budget must be a finite number.");
+  }
+  if (!Number.isInteger(minimumBedrooms)) {
+    throw new Error("The Q10 minimum bedroom count must be an integer.");
+  }
+
+  const distances = [];
+  let qualifyingSales = 0;
+  for (const row of rows) {
+    if (row.university.trim() !== selectedCampus) continue;
+    const price = salePrice(row);
+    if (!isValidPrice(price) || price > maximumBudget) continue;
+    const bedrooms = getBedroomCount(row);
+    if (bedrooms === null || bedrooms < minimumBedrooms) continue;
+    qualifyingSales += 1;
+
+    const rawDistance = String(row.miles_to_campus ?? "").trim();
+    if (!rawDistance) continue;
+    const distance = Number(rawDistance);
+    if (!Number.isFinite(distance) || distance < 0) {
+      throw new Error(`Invalid campus distance on listing ${row.listing_id}.`);
+    }
+    distances.push(distance);
+  }
+
+  const sortedDistances = [...distances].sort((left, right) => left - right);
+  const distribution = [];
+  let cumulativeCount = 0;
+  for (const distance of sortedDistances) {
+    cumulativeCount += 1;
+    const last = distribution[distribution.length - 1];
+    if (last && last.distance === distance) {
+      last.cumulativeCount = cumulativeCount;
+      last.percentage = (cumulativeCount / sortedDistances.length) * 100;
+    } else {
+      distribution.push({
+        distance,
+        cumulativeCount,
+        percentage: (cumulativeCount / sortedDistances.length) * 100
+      });
+    }
+  }
+
+  return {
+    qualifyingSales,
+    distanceCount: sortedDistances.length,
+    medianDistance: sortedDistances.length ? median(sortedDistances) : null,
+    distribution
+  };
+}
+
+function renderQ10Metrics(result) {
+  document.querySelector("#q10-median-metric").textContent =
+    result.medianDistance === null ? "N/A" : `${formatDecimal(result.medianDistance)} mi`;
+  document.querySelector("#q10-sales-metric").textContent =
+    result.qualifyingSales.toLocaleString("en-US");
+  document.querySelector("#q10-distance-count").textContent =
+    `${result.distanceCount.toLocaleString("en-US")} with valid distance`;
+}
+
+function formatQ10Budget(value) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 20
+  }).format(value);
+}
+
+function renderQ10Chart(target, campus, budget, minimumBedrooms, result) {
+  appendChartHeading(
+    target,
+    "Cumulative distribution of distance to campus",
+    `${campus} · maximum budget ${formatQ10Budget(budget)} · at least ${minimumBedrooms} ${minimumBedrooms === 1 ? "bedroom" : "bedrooms"}`
+  );
+  if (result.distanceCount === 0) {
+    target.append(makeElement(
+      "p",
+      "q10-empty-note",
+      result.qualifyingSales === 0
+        ? "No sales meet these conditions. Try a higher budget or fewer minimum bedrooms."
+        : `${result.qualifyingSales.toLocaleString("en-US")} qualifying ${result.qualifyingSales === 1 ? "sale meets" : "sales meet"} these conditions, but no valid campus distances are available for the median or ECDF.`
+    ));
+    return;
+  }
+
+  const width = 760;
+  const height = 430;
+  const plotLeft = 68;
+  const plotRight = 742;
+  const plotTop = 42;
+  const plotBottom = 352;
+  const maximumDistance = result.distribution[result.distribution.length - 1].distance;
+  const xMaximum = Math.max(1, Math.ceil(maximumDistance));
+  const xFor = (value) => plotLeft + (value / xMaximum) * (plotRight - plotLeft);
+  const yFor = (value) => plotBottom - (value / 100) * (plotBottom - plotTop);
+  const svg = svgElement("svg", {
+    class: "q10-chart-svg",
+    viewBox: `0 0 ${width} ${height}`,
+    role: "img",
+    "aria-labelledby": "q10-svg-title q10-svg-description"
+  });
+  svg.append(svgElement(
+    "title",
+    { id: "q10-svg-title" },
+    `Cumulative distribution of distance to ${campus}`
+  ));
+  svg.append(svgElement(
+    "desc",
+    { id: "q10-svg-description" },
+    `An empirical cumulative distribution for ${result.distanceCount.toLocaleString("en-US")} sales with valid distances. The median is ${formatDecimal(result.medianDistance)} miles.`
+  ));
+
+  for (let index = 0; index <= 4; index += 1) {
+    const percentage = index * 25;
+    const y = yFor(percentage);
+    svg.append(svgElement("line", {
+      x1: plotLeft,
+      y1: y,
+      x2: plotRight,
+      y2: y,
+      class: "q10-grid"
+    }));
+    svg.append(svgElement("text", {
+      x: plotLeft - 9,
+      y: y + 4,
+      "text-anchor": "end",
+      class: "q10-tick"
+    }, `${percentage}%`));
+  }
+
+  const xTickCount = 4;
+  for (let index = 0; index <= xTickCount; index += 1) {
+    const distance = (xMaximum * index) / xTickCount;
+    const x = xFor(distance);
+    svg.append(svgElement("line", {
+      x1: x,
+      y1: plotTop,
+      x2: x,
+      y2: plotBottom,
+      class: "q10-grid"
+    }));
+    svg.append(svgElement("text", {
+      x,
+      y: plotBottom + 18,
+      "text-anchor": "middle",
+      class: "q10-tick"
+    }, formatDecimal(distance)));
+  }
+
+  svg.append(svgElement("line", {
+    x1: plotLeft,
+    y1: plotBottom,
+    x2: plotRight,
+    y2: plotBottom,
+    class: "q10-axis"
+  }));
+  svg.append(svgElement("line", {
+    x1: plotLeft,
+    y1: plotTop,
+    x2: plotLeft,
+    y2: plotBottom,
+    class: "q10-axis"
+  }));
+
+  const areaPath = [`M ${plotLeft} ${plotBottom}`];
+  const linePath = [`M ${plotLeft} ${plotBottom}`];
+  let previousY = plotBottom;
+  for (const point of result.distribution) {
+    const x = xFor(point.distance);
+    const y = yFor(point.percentage);
+    areaPath.push(`L ${x} ${previousY}`, `L ${x} ${y}`);
+    linePath.push(`L ${x} ${previousY}`, `L ${x} ${y}`);
+    previousY = y;
+  }
+  areaPath.push(`L ${plotRight} ${previousY}`, `L ${plotRight} ${plotBottom}`, "Z");
+  linePath.push(`L ${plotRight} ${previousY}`);
+  svg.append(svgElement("path", {
+    d: areaPath.join(" "),
+    class: "q10-area"
+  }));
+  svg.append(svgElement("path", {
+    d: linePath.join(" "),
+    class: "q10-ecdf"
+  }));
+
+  const medianX = xFor(result.medianDistance);
+  svg.append(svgElement("line", {
+    x1: medianX,
+    y1: plotTop,
+    x2: medianX,
+    y2: plotBottom,
+    class: "q10-reference"
+  }));
+  svg.append(svgElement("line", {
+    x1: plotLeft,
+    y1: yFor(50),
+    x2: plotRight,
+    y2: yFor(50),
+    class: "q10-reference"
+  }));
+  svg.append(svgElement("text", {
+    x: Math.min(plotRight - 4, medianX + 6),
+    y: plotTop + 14,
+    "text-anchor": medianX > plotRight - 120 ? "end" : "start",
+    class: "q10-median-label"
+  }, `Median ${formatDecimal(result.medianDistance)} mi`));
+
+  for (const point of result.distribution) {
+    const circle = svgElement("circle", {
+      cx: xFor(point.distance),
+      cy: yFor(point.percentage),
+      r: 2.6,
+      class: "q10-point"
+    });
+    circle.append(svgElement(
+      "title",
+      {},
+      `${formatDecimal(point.distance)} miles · ${point.cumulativeCount.toLocaleString("en-US")} of ${result.distanceCount.toLocaleString("en-US")} sales · ${formatDecimal(point.percentage)}% cumulative`
+    ));
+    svg.append(circle);
+  }
+
+  svg.append(svgElement("text", {
+    x: (plotLeft + plotRight) / 2,
+    y: height - 7,
+    "text-anchor": "middle",
+    class: "q10-axis-label"
+  }, "Distance to campus (miles)"));
+  svg.append(svgElement("text", {
+    x: 15,
+    y: (plotTop + plotBottom) / 2,
+    transform: `rotate(-90 15 ${(plotTop + plotBottom) / 2})`,
+    "text-anchor": "middle",
+    class: "q10-axis-label"
+  }, "Cumulative qualifying sales (%)"));
+  target.append(svg);
+  target.append(makeElement(
+    "p",
+    "chart-footnote",
+    "The median is the midpoint of qualifying sales with valid distances. The step line shows the cumulative share at or below each distance; gold dashed lines mark the median and 50% level. Hover over a point for cumulative counts."
+  ));
+}
+
+function initializeQ10(rows, campuses) {
+  const campusSelect = document.querySelector("#q10-campus");
+  const budgetInput = document.querySelector("#q10-budget");
+  const bedroomSelect = document.querySelector("#q10-bedrooms");
+  const sortedCampuses = [...campuses].sort((left, right) => left.name.localeCompare(right.name));
+  const bedroomCounts = [...new Set(rows.map(getBedroomCount).filter((value) => value !== null))]
+    .sort((left, right) => left - right);
+
+  for (const campus of sortedCampuses) {
+    const option = makeElement("option", "", campus.name);
+    option.value = campus.name;
+    campusSelect.append(option);
+  }
+  for (const count of bedroomCounts) {
+    const option = makeElement(
+      "option",
+      "",
+      `${count} ${count === 1 ? "bedroom" : "bedrooms"}`
+    );
+    option.value = String(count);
+    bedroomSelect.append(option);
+  }
+
+  const defaultCampus = "University of Illinois Urbana-Champaign";
+  if (!sortedCampuses.some((campus) => campus.name === defaultCampus)) {
+    throw new Error("The dataset has no University of Illinois Urbana-Champaign campus for the Q10 default.");
+  }
+  if (!bedroomCounts.includes(3)) {
+    throw new Error("The dataset has no rows reporting at least 3 bedrooms for the Q10 default.");
+  }
+  campusSelect.value = defaultCampus;
+  bedroomSelect.value = "3";
+
+  const update = () => {
+    const campus = campusSelect.value;
+    const budgetText = budgetInput.value.trim();
+    const budget = Number(budgetText);
+    const minimumBedrooms = Number(bedroomSelect.value);
+    if (!campus || !sortedCampuses.some((item) => item.name === campus)) {
+      throw new Error("The selected Q10 campus area is invalid.");
+    }
+    if (!budgetText || !Number.isFinite(budget)) {
+      const message = "Enter a valid maximum budget to calculate Q10.";
+      document.querySelector("#q10-answer").textContent = message;
+      document.querySelector("#q10-median-metric").textContent = "N/A";
+      document.querySelector("#q10-sales-metric").textContent = "N/A";
+      document.querySelector("#q10-distance-count").textContent = "";
+      appendChartHeading(document.querySelector("#q10-chart"), "Cumulative distribution of distance to campus");
+      document.querySelector("#q10-chart").append(makeElement("p", "q10-empty-note", message));
+      return;
+    }
+    if (!bedroomCounts.includes(minimumBedrooms)) {
+      throw new Error("The selected Q10 minimum bedroom count is invalid.");
+    }
+
+    const result = calculateQ10(rows, campus, budget, minimumBedrooms);
+    renderQ10Metrics(result);
+    if (result.qualifyingSales === 0) {
+      document.querySelector("#q10-answer").textContent =
+        `No sales in ${campus} meet the maximum budget of ${formatQ10Budget(budget)} and at least ${minimumBedrooms} ${minimumBedrooms === 1 ? "bedroom" : "bedrooms"} using valid prices.`;
+    } else if (result.distanceCount === 0) {
+      document.querySelector("#q10-answer").textContent =
+        `${result.qualifyingSales.toLocaleString("en-US")} qualifying ${result.qualifyingSales === 1 ? "sale" : "sales"} in ${campus} meet the selected budget and bedroom conditions, but 0 valid distances were available, so the median is unavailable.`;
+    } else {
+      const distanceCountText = result.distanceCount === result.qualifyingSales
+        ? ""
+        : ` ${result.distanceCount.toLocaleString("en-US")} valid distances were used for the median.`;
+      document.querySelector("#q10-answer").textContent =
+        `At a maximum budget of ${formatQ10Budget(budget)} and at least ${minimumBedrooms} ${minimumBedrooms === 1 ? "bedroom" : "bedrooms"}, the median distance in ${campus} is ${formatDecimal(result.medianDistance)} miles across ${result.qualifyingSales.toLocaleString("en-US")} qualifying ${result.qualifyingSales === 1 ? "sale" : "sales"}.${distanceCountText}`;
+    }
+    renderQ10Chart(document.querySelector("#q10-chart"), campus, budget, minimumBedrooms, result);
+  };
+
+  campusSelect.addEventListener("change", update);
+  budgetInput.addEventListener("input", update);
+  bedroomSelect.addEventListener("change", update);
+  update();
+}
+
 async function loadReport() {
   const status = document.querySelector("#status");
   const error = document.querySelector("#error");
@@ -1488,6 +1813,7 @@ async function loadReport() {
     initializeQ7(rows, result.cities);
     initializeQ8(rows, result.cities);
     initializeQ9(rows, result.cities);
+    initializeQ10(rows, result.campuses);
 
     status.className = "status status-ready";
     status.setAttribute("aria-busy", "false");

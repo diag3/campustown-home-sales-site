@@ -830,6 +830,125 @@ h1 em { color: var(--gold); font-weight: 600; }
 .q9-peak-label { fill: #7d5a1a; font-size: 11px; font-weight: 700; }
 .q9-empty-note { margin: 0.6rem 0 0.9rem; color: var(--muted); font-size: 0.85rem; }
 
+.q10-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(10rem, 0.8fr) minmax(0, 0.8fr);
+  gap: 0.8rem 1rem;
+  margin: 1.3rem 0 0 4.5rem;
+}
+
+.q10-controls label {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  color: var(--forest-deep);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.q10-controls select,
+.q10-currency-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.8rem;
+  border: 1px solid #aeb8ac;
+  border-radius: 0.2rem;
+  color: var(--forest-deep);
+  background: var(--paper);
+  font: inherit;
+}
+
+.q10-controls select {
+  padding: 0.55rem 2rem 0.55rem 0.75rem;
+}
+
+.q10-controls select:focus-visible,
+.q10-currency-input:focus-within {
+  outline: 3px solid #d5bd85;
+  outline-offset: 2px;
+}
+
+.q10-currency-input {
+  display: flex;
+  align-items: center;
+}
+
+.q10-currency-input > span {
+  padding-left: 0.75rem;
+  color: var(--muted);
+}
+
+.q10-currency-input input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.55rem 0.7rem 0.55rem 0.3rem;
+  border: 0;
+  outline: 0;
+  color: var(--forest-deep);
+  background: transparent;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.q10-controls .control-note { grid-column: 1 / -1; }
+
+.q10-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin: 1.1rem 0 0 4.5rem;
+}
+
+.q10-metric {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.8rem 1rem;
+  border-left: 3px solid var(--gold);
+  background: var(--paper);
+}
+
+.q10-metric > span,
+.q10-metric small {
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.q10-metric strong {
+  color: var(--forest-deep);
+  font-family: var(--serif);
+  font-size: clamp(1.35rem, 3vw, 1.8rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.q10-chart-svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+
+.q10-grid { stroke: #e5e7df; stroke-width: 1; }
+.q10-axis { stroke: #9da69c; stroke-width: 1.1; }
+.q10-tick { fill: var(--muted); font-size: 11px; }
+.q10-axis-label { fill: var(--forest-deep); font-size: 11px; font-weight: 700; }
+.q10-area { fill: #75877a; fill-opacity: 0.14; }
+.q10-ecdf {
+  fill: none;
+  stroke: #75877a;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.7;
+}
+.q10-point { fill: #75877a; stroke: var(--paper); stroke-width: 1.2; }
+.q10-reference {
+  stroke: var(--gold);
+  stroke-dasharray: 6 5;
+  stroke-width: 1.5;
+}
+.q10-median-label { fill: #7d5a1a; font-size: 11px; font-weight: 700; }
+.q10-empty-note { margin: 0.7rem 0 0.2rem; color: var(--muted); font-size: 0.85rem; }
+
 .methods h2 { margin-bottom: 0.75rem; font-size: 1.5rem; }
 .methods ul { margin: 0; padding-left: 1.2rem; }
 .methods li { margin: 0.55rem 0; color: #505a53; font-size: 0.84rem; }
@@ -878,7 +997,9 @@ code { font-size: 0.88em; }
     margin-left: 3.35rem;
   }
   .q7-controls select { width: 100%; }
-  .q9-controls { margin-left: 3.35rem; }
+  .q9-controls,
+  .q10-controls { margin-left: 3.35rem; }
+  .q10-metrics { margin-left: 3.35rem; }
   .q8-controls {
     margin-left: 3.35rem;
     padding: 1rem;
@@ -896,10 +1017,14 @@ code { font-size: 0.88em; }
   .methods,
   .q7-controls,
   .q9-controls,
+  .q10-controls,
+  .q10-metrics,
   .q8-controls,
   .q8-table-panel { margin-left: 0; }
   .chart-panel { padding-inline: 0.7rem; }
   .q9-controls { grid-template-columns: minmax(0, 1fr); }
+  .q10-controls,
+  .q10-metrics { grid-template-columns: minmax(0, 1fr); }
   .chart-panel#q8-chart { padding-inline: 0.55rem; }
   .q8-table-panel h3 { padding-inline: 0.65rem; }
   .q8-table th,
