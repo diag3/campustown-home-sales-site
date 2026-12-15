@@ -9,7 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -117,9 +119,13 @@
           </fieldset>
           <div class="market-filter-actions">
             <p class="market-filter-help">Every selection uses AND logic. The valid-price rule is always applied.</p>
-            <button type="button" class="market-reset-button" id="market-reset">Reset filters</button>
+            <div class="market-filter-buttons">
+              <button type="button" class="market-reset-button" id="market-reset">Reset filters</button>
+              <button type="button" class="market-copy-button" id="market-copy-link">Copy link</button>
+            </div>
           </div>
           <p class="market-filter-error" id="market-filter-error" role="alert" hidden></p>
+          <p class="market-link-status" id="market-link-status" role="status" aria-live="polite" hidden></p>
         </div>
         <p class="market-empty-state" id="market-empty-state" role="status" hidden>No sales match these filters. Adjust a selection or reset the filters.</p>
         <div class="market-summary" id="market-summary" aria-live="polite">
@@ -141,6 +147,16 @@
             <p id="market-median-distance">—</p>
             <span id="market-distance-count"></span>
           </article>
+        </div>
+        <div class="market-map-panel">
+          <div class="market-map-heading">
+            <h3>Housing market locations</h3>
+            <p>Click any campus marker to filter the dashboard. All markets remain on the map.</p>
+          </div>
+          <div id="market-map" class="market-map" role="region" aria-label="Map of campus-area housing markets"></div>
+          <p class="market-map-selection" id="market-map-selection" role="status" aria-live="polite" hidden></p>
+          <p class="market-map-status" id="market-map-status" role="status" aria-live="polite" hidden></p>
+          <p class="market-map-note">Markers use each campus area's median valid latitude and longitude from the full dataset. They indicate approximate housing-market locations, not exact university locations. Scroll-wheel zoom is disabled.</p>
         </div>
         <div class="chart-panel market-chart-panel" id="market-chart"></div>
         <div class="market-table-panel">

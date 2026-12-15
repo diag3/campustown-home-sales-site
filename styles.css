@@ -230,6 +230,7 @@ h1 em { color: var(--gold); font-weight: 600; }
 .market-field input:focus-visible,
 .market-field select:focus-visible,
 .market-reset-button:focus-visible,
+.market-copy-button:focus-visible,
 .market-results-table button:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
@@ -352,6 +353,12 @@ h1 em { color: var(--gold); font-weight: 600; }
   gap: 0.8rem;
 }
 
+.market-filter-buttons {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.45rem;
+}
+
 .market-filter-help {
   margin: 0;
   color: var(--muted);
@@ -371,6 +378,26 @@ h1 em { color: var(--gold); font-weight: 600; }
 }
 
 .market-reset-button:hover { background: var(--forest-deep); }
+
+.market-copy-button {
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--forest);
+  background: transparent;
+  color: var(--forest);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.market-copy-button:hover { background: var(--forest-soft); }
+
+.market-link-status {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--forest);
+  font-size: 0.75rem;
+}
 
 .market-filter-error,
 .market-empty-state {
@@ -428,6 +455,83 @@ h1 em { color: var(--gold); font-weight: 600; }
   color: var(--muted);
   font-size: 0.65rem;
 }
+
+.market-map-panel {
+  margin: 1rem 0 0 4.5rem;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.market-map-heading { padding: 0.9rem 1rem 0.35rem; }
+
+.market-map-heading h3 {
+  margin: 0 0 0.15rem;
+  color: var(--forest-deep);
+  font-size: 0.95rem;
+}
+
+.market-map-heading p,
+.market-map-note,
+.market-map-status,
+.market-map-selection {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.market-map {
+  width: 100%;
+  height: 23rem;
+  background: #e8eee8;
+  font-family: var(--sans);
+}
+
+.market-map .leaflet-control-attribution { font-size: 0.62rem; }
+
+.market-map .leaflet-interactive:focus {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.market-map-unavailable {
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.market-map-status {
+  padding: 0.55rem 0.85rem 0;
+  color: #713e33;
+}
+
+.market-map-selection {
+  padding: 0.55rem 0.85rem 0;
+  color: var(--forest-deep);
+  font-weight: 650;
+}
+
+.market-map-note { padding: 0.55rem 0.85rem 0.75rem; }
+
+.market-map .leaflet-tooltip {
+  max-width: min(16rem, calc(100vw - 3rem));
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 0.35rem;
+  box-shadow: 0 2px 8px rgb(23 43 34 / 16%);
+}
+
+.market-map-tooltip {
+  display: grid;
+  gap: 0.15rem;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 0.78rem;
+}
+
+.market-map-tooltip strong { color: var(--forest-deep); }
 
 .chart-panel.market-chart-panel {
   margin-top: 1rem;
@@ -1511,6 +1615,8 @@ code { font-size: 0.88em; }
   .market-price-range,
   .market-distance-range { grid-column: span 2; }
   .chart-panel.market-chart-panel { margin-left: 3.35rem; }
+  .market-map-panel { margin-left: 3.35rem; }
+  .market-map { height: 21rem; }
   .market-results-table thead {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1573,7 +1679,8 @@ code { font-size: 0.88em; }
   .market-summary,
   .market-table-panel,
   .market-empty-state,
-  .chart-panel.market-chart-panel { margin-left: 0; }
+  .chart-panel.market-chart-panel,
+  .market-map-panel { margin-left: 0; }
   .market-explorer-controls { gap: 0.55rem; padding: 0.7rem; }
   .market-field { font-size: 0.68rem; }
   .market-field input,
@@ -1581,8 +1688,11 @@ code { font-size: 0.88em; }
   .market-range-group { padding: 0.45rem; }
   .market-range-inputs { gap: 0.4rem; }
   .market-filter-actions { align-items: flex-start; flex-direction: column; }
+  .market-filter-buttons { width: 100%; }
+  .market-filter-buttons button { flex: 1; }
   .market-summary { gap: 0.5rem; }
   .market-metric-card { padding: 0.7rem; }
+  .market-map { height: 18rem; }
   .chart-panel.market-chart-panel { padding-inline: 0.65rem; }
   .market-results-table tbody tr { padding: 0.45rem; }
   .chart-panel { padding-inline: 0.7rem; }

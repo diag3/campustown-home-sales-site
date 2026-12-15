@@ -1,6 +1,6 @@
 # The College Town Index
 
-The College Town Index is a data-driven report on home sales in 18 college towns and 11 campus areas. Its Market Explorer filters the valid-price sample by campus, year, bedrooms, price, distance and garage status, then summarizes prices, days on market and campus distances. Its ten questions compare city sale prices, price distributions and rankings, year-over-year median changes, days on market, property tax burden, sale prices by exact bedroom count, selected-price market speed, monthly sales activity, and campus distance under selected budget and bedroom conditions. An Insights section follows the questions with a P1 analysis of how missing dates affect days-on-market comparisons and a P2 reflection on working with a coding agent.
+The College Town Index is a data-driven report on home sales in 18 college towns and 11 campus areas. Its Market Explorer filters the valid-price sample by campus, year, bedrooms, price, distance and garage status, then summarizes prices, days on market and campus distances. An interactive map uses fixed campus-area coordinate medians from the full dataset, and shareable URLs preserve the Explorer filters. Its ten questions compare city sale prices, price distributions and rankings, year-over-year median changes, days on market, property tax burden, sale prices by exact bedroom count, selected-price market speed, monthly sales activity, and campus distance under selected budget and bedroom conditions. An Insights section follows the questions with a P1 analysis of how missing dates affect days-on-market comparisons and a P2 reflection on working with a coding agent.
 
 ## Site files
 
@@ -22,7 +22,7 @@ The source contains known data-quality limitations, including impossible prices,
 
 ## Tools
 
-The site uses plain HTML, CSS and JavaScript with native SVG/DOM chart rendering. DM Sans and Playfair Display are loaded from Google Fonts with system-font fallbacks. There is no framework or charting library.
+The site uses plain HTML, CSS and JavaScript with native SVG/DOM chart rendering. Leaflet 1.9.4 provides the interactive map with OpenStreetMap tiles. DM Sans and Playfair Display are loaded from Google Fonts with system-font fallbacks. There is no framework or charting library.
 
 ## Citation
 

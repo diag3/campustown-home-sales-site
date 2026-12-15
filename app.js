@@ -8,6 +8,16 @@ const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December"
 ];
+const MARKET_EXPLORER_PARAM_KEYS = [
+  "me-campus",
+  "me-year",
+  "me-bedrooms",
+  "me-min-price",
+  "me-max-price",
+  "me-min-distance",
+  "me-max-distance",
+  "me-garage"
+];
 
 function parseCSV(text) {
   const rows = [];
@@ -781,6 +791,42 @@ function marketExplorerGarageStatus(row) {
   if (value === "1") return "yes";
   if (value === "0") return "no";
   return "unknown";
+}
+
+function calculateMarketExplorerLocations(rows, campusNames) {
+  const coordinatesByCampus = new Map(
+    campusNames.map((name) => [name, { latitudes: [], longitudes: [] }])
+  );
+  for (const row of rows) {
+    const rawLatitude = String(row.latitude ?? "").trim();
+    const rawLongitude = String(row.longitude ?? "").trim();
+    if (!rawLatitude || !rawLongitude) continue;
+    const latitude = Number(rawLatitude);
+    const longitude = Number(rawLongitude);
+    if (
+      !Number.isFinite(latitude) ||
+      !Number.isFinite(longitude) ||
+      latitude < -90 ||
+      latitude > 90 ||
+      longitude < -180 ||
+      longitude > 180
+    ) continue;
+
+    const coordinates = coordinatesByCampus.get(row.university.trim());
+    if (!coordinates) continue;
+    coordinates.latitudes.push(latitude);
+    coordinates.longitudes.push(longitude);
+  }
+
+  return campusNames.map((name) => {
+    const coordinates = coordinatesByCampus.get(name);
+    return {
+      name,
+      latitude: coordinates.latitudes.length ? median(coordinates.latitudes) : null,
+      longitude: coordinates.longitudes.length ? median(coordinates.longitudes) : null,
+      count: coordinates.latitudes.length
+    };
+  });
 }
 
 function filterMarketExplorerRows(rows, filters) {
@@ -2237,8 +2283,17 @@ function initializeMarketExplorer(rows) {
   const summary = document.querySelector("#market-summary");
   const chart = document.querySelector("#market-chart");
   const table = document.querySelector("#market-results-table");
+  const mapContainer = document.querySelector("#market-map");
+  const mapSelection = document.querySelector("#market-map-selection");
+  const mapStatus = document.querySelector("#market-map-status");
+  const linkStatus = document.querySelector("#market-link-status");
   const sortState = { key: "name", direction: "asc" };
   let currentCampusSummaries = [];
+  let displayedCampusSummaries = [];
+  let marketMap = null;
+  let mapInitialized = false;
+  const markersByCampus = new Map();
+  const locations = calculateMarketExplorerLocations(rows, campusNames);
 
   for (const campus of campusNames) {
     const option = makeElement("option", "", campus);
@@ -2277,6 +2332,83 @@ function initializeMarketExplorer(rows) {
   distanceLimits.textContent = distances.length
     ? `Available range: ${formatDecimal(distanceBounds.min)}–${formatDecimal(distanceBounds.max)} miles; slider steps are 0.1 mile.`
     : "No valid campus distances are available in the valid-price sample.";
+
+  function readFiniteQueryNumber(parameters, key, defaultValue) {
+    const raw = parameters.get(key);
+    if (raw === null || raw.trim() === "") return defaultValue;
+    const value = Number(raw);
+    return Number.isFinite(value) ? value : defaultValue;
+  }
+
+  function isValidDistanceParameter(value) {
+    return Number.isFinite(value) &&
+      value >= distanceBounds.min &&
+      value <= distanceBounds.max &&
+      Math.abs((value * 10) - Math.round(value * 10)) < 1e-8;
+  }
+
+  function restoreFiltersFromUrl() {
+    const parameters = new URLSearchParams(window.location.search);
+    const campus = parameters.get("me-campus");
+    const year = Number(parameters.get("me-year"));
+    const bedrooms = Number(parameters.get("me-bedrooms"));
+    const garage = parameters.get("me-garage");
+    filterState.campusArea = campusNames.includes(campus) ? campus : null;
+    filterState.saleYear = saleYears.includes(year) ? year : null;
+    filterState.bedroomCount = bedroomCounts.includes(bedrooms) ? bedrooms : null;
+    filterState.garage = ["any", "yes", "no", "unknown"].includes(garage) ? garage : "any";
+
+    filterState.minSalePrice = readFiniteQueryNumber(
+      parameters,
+      "me-min-price",
+      MIN_VALID_PRICE
+    );
+    filterState.maxSalePrice = readFiniteQueryNumber(
+      parameters,
+      "me-max-price",
+      MAX_VALID_PRICE
+    );
+    if (filterState.minSalePrice > filterState.maxSalePrice) {
+      filterState.minSalePrice = MIN_VALID_PRICE;
+      filterState.maxSalePrice = MAX_VALID_PRICE;
+    }
+
+    const minDistance = readFiniteQueryNumber(
+      parameters,
+      "me-min-distance",
+      distanceBounds.min
+    );
+    const maxDistance = readFiniteQueryNumber(
+      parameters,
+      "me-max-distance",
+      distanceBounds.max
+    );
+    filterState.minDistance = isValidDistanceParameter(minDistance)
+      ? minDistance
+      : distanceBounds.min;
+    filterState.maxDistance = isValidDistanceParameter(maxDistance)
+      ? maxDistance
+      : distanceBounds.max;
+    if (filterState.minDistance > filterState.maxDistance) {
+      filterState.minDistance = distanceBounds.min;
+      filterState.maxDistance = distanceBounds.max;
+    }
+
+    campusSelect.value = filterState.campusArea ?? "all";
+    yearSelect.value = filterState.saleYear === null ? "all" : String(filterState.saleYear);
+    bedroomSelect.value = filterState.bedroomCount === null
+      ? "any"
+      : String(filterState.bedroomCount);
+    garageSelect.value = filterState.garage;
+    minPriceInput.value = String(filterState.minSalePrice);
+    maxPriceInput.value = String(filterState.maxSalePrice);
+    minDistanceInput.value = formatDecimal(filterState.minDistance);
+    maxDistanceInput.value = formatDecimal(filterState.maxDistance);
+    minDistanceSlider.value = String(filterState.minDistance);
+    maxDistanceSlider.value = String(filterState.maxDistance);
+  }
+
+  restoreFiltersFromUrl();
 
   function updateDistanceSelection() {
     const range = distanceBounds.max - distanceBounds.min;
@@ -2341,6 +2473,193 @@ function initializeMarketExplorer(rows) {
     filterState.garage = garageSelect.value;
   }
 
+  function updateMarketExplorerUrl() {
+    const url = new URL(window.location.href);
+    for (const key of MARKET_EXPLORER_PARAM_KEYS) url.searchParams.delete(key);
+    if (filterState.campusArea !== null) url.searchParams.set("me-campus", filterState.campusArea);
+    if (filterState.saleYear !== null) url.searchParams.set("me-year", String(filterState.saleYear));
+    if (filterState.bedroomCount !== null) {
+      url.searchParams.set("me-bedrooms", String(filterState.bedroomCount));
+    }
+    if (filterState.minSalePrice !== MIN_VALID_PRICE) {
+      url.searchParams.set("me-min-price", String(filterState.minSalePrice));
+    }
+    if (filterState.maxSalePrice !== MAX_VALID_PRICE) {
+      url.searchParams.set("me-max-price", String(filterState.maxSalePrice));
+    }
+    if (filterState.minDistance !== distanceBounds.min) {
+      url.searchParams.set("me-min-distance", String(Number(filterState.minDistance.toFixed(1))));
+    }
+    if (filterState.maxDistance !== distanceBounds.max) {
+      url.searchParams.set("me-max-distance", String(Number(filterState.maxDistance.toFixed(1))));
+    }
+    if (filterState.garage !== "any") url.searchParams.set("me-garage", filterState.garage);
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${url.pathname}${url.search}${url.hash}`
+    );
+  }
+
+  function makeMarketTooltip(summaryForCampus) {
+    const tooltip = makeElement("div", "market-map-tooltip");
+    tooltip.append(makeElement("strong", "", summaryForCampus.name));
+    tooltip.append(makeElement(
+      "span",
+      "",
+      `Matching sales: ${summaryForCampus.sales.toLocaleString("en-US")}`
+    ));
+    tooltip.append(makeElement(
+      "span",
+      "",
+      `Median sale price: ${summaryForCampus.medianSalePrice === null
+        ? "N/A"
+        : formatCurrency(summaryForCampus.medianSalePrice)}`
+    ));
+    return tooltip;
+  }
+
+  function updateMarketMap() {
+    if (!marketMap) return;
+    const summariesByCampus = new Map(
+      currentCampusSummaries.map((summaryForCampus) => [summaryForCampus.name, summaryForCampus])
+    );
+    for (const [name, marker] of markersByCampus) {
+      const summaryForCampus = summariesByCampus.get(name) || {
+        name,
+        sales: 0,
+        medianSalePrice: null
+      };
+      marker.setTooltipContent(makeMarketTooltip(summaryForCampus));
+      const selected = filterState.campusArea === name;
+      marker.setStyle({
+        radius: selected ? 9 : 7,
+        color: selected ? "#806329" : "#465f50",
+        fillColor: selected ? "#b28a42" : "#75877a",
+        fillOpacity: 0.92,
+        weight: selected ? 3 : 2
+      });
+
+      const element = marker.getElement();
+      if (element) {
+        const label = `${name}: ${summaryForCampus.sales.toLocaleString("en-US")} matching sales; median price ${
+          summaryForCampus.medianSalePrice === null
+            ? "not available"
+            : formatCurrency(summaryForCampus.medianSalePrice)
+        }.`;
+        element.dataset.campus = name;
+        element.setAttribute("role", "button");
+        element.setAttribute("aria-label", label);
+        element.setAttribute("title", label);
+      }
+    }
+    if (filterState.campusArea === null) {
+      mapSelection.hidden = true;
+      mapSelection.textContent = "";
+      return;
+    }
+    const summaryForCampus = summariesByCampus.get(filterState.campusArea) || {
+      name: filterState.campusArea,
+      sales: 0,
+      medianSalePrice: null
+    };
+    mapSelection.textContent =
+      `${summaryForCampus.name} · ${summaryForCampus.sales.toLocaleString("en-US")} matching sales · Median price ${
+        summaryForCampus.medianSalePrice === null
+          ? "N/A"
+          : formatCurrency(summaryForCampus.medianSalePrice)
+      }`;
+    mapSelection.hidden = false;
+  }
+
+  function selectCampusFromMap(name) {
+    campusSelect.value = name;
+    refreshFromControls();
+  }
+
+  function initializeMarketMap() {
+    if (mapInitialized) return;
+    mapInitialized = true;
+    const leaflet = globalThis.L;
+    if (!leaflet) {
+      mapContainer.classList.add("market-map-unavailable");
+      mapContainer.textContent = "The interactive map is unavailable.";
+      mapStatus.textContent = "Map library could not be loaded. Use the campus dropdown; other filters still work.";
+      mapStatus.hidden = false;
+      return;
+    }
+
+    try {
+      marketMap = leaflet.map(mapContainer, {
+        scrollWheelZoom: false,
+        doubleClickZoom: false,
+        minZoom: 3,
+        maxZoom: 18
+      });
+      marketMap.setView([39.5, -98.35], 4);
+      const tiles = leaflet.tileLayer(
+        "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+          maxZoom: 19,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }
+      );
+      tiles.on("tileerror", () => {
+        mapStatus.textContent = "Some map tiles could not be loaded; campus markers and filters remain available.";
+        mapStatus.hidden = false;
+      });
+      tiles.addTo(marketMap);
+
+      const bounds = [];
+      for (const location of locations) {
+        if (location.latitude === null || location.longitude === null) continue;
+        const marker = leaflet.circleMarker(
+          [location.latitude, location.longitude],
+          { radius: 7, color: "#465f50", fillColor: "#75877a", fillOpacity: 0.92, weight: 2 }
+        );
+        marker.bindTooltip(makeMarketTooltip({
+          name: location.name,
+          sales: 0,
+          medianSalePrice: null
+        }), { direction: "top", offset: [0, -8], opacity: 0.98 });
+        marker.on("add", () => {
+          const element = marker.getElement();
+          if (!element) return;
+          element.setAttribute("tabindex", "0");
+          element.addEventListener("keydown", (event) => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            selectCampusFromMap(location.name);
+            marker.openTooltip();
+          });
+        });
+        marker.on("click", () => selectCampusFromMap(location.name));
+        markersByCampus.set(location.name, marker);
+        marker.addTo(marketMap);
+        bounds.push([location.latitude, location.longitude]);
+      }
+
+      if (bounds.length) {
+        marketMap.fitBounds(bounds, { padding: [24, 24], maxZoom: 5 });
+      }
+      const missingLocations = locations
+        .filter((location) => location.latitude === null || location.longitude === null)
+        .map((location) => location.name);
+      if (missingLocations.length) {
+        mapStatus.textContent = `No valid coordinates are available for: ${missingLocations.join(", ")}.`;
+        mapStatus.hidden = false;
+      }
+      updateMarketMap();
+    } catch (error) {
+      console.error("Could not initialize the Market Explorer map.", error);
+      marketMap = null;
+      mapContainer.classList.add("market-map-unavailable");
+      mapContainer.textContent = "The interactive map is unavailable.";
+      mapStatus.textContent = "Map could not be initialized. Use the campus dropdown; other filters still work.";
+      mapStatus.hidden = false;
+    }
+  }
+
   function render() {
     const selectedRows = filterMarketExplorerRows(rows, filterState);
     const prices = selectedRows.map(salePrice);
@@ -2366,8 +2685,17 @@ function initializeMarketExplorer(rows) {
       `${selectedDistances.length.toLocaleString("en-US")} sales with valid distances`;
 
     emptyState.hidden = selectedRows.length > 0;
-    renderMarketExplorerChart(chart, currentCampusSummaries);
-    renderMarketExplorerTable(table, currentCampusSummaries, sortState);
+    displayedCampusSummaries = filterState.campusArea === null
+      ? currentCampusSummaries
+      : currentCampusSummaries.filter(
+        (campusSummary) => campusSummary.name === filterState.campusArea
+      );
+    renderMarketExplorerChart(chart, displayedCampusSummaries);
+    renderMarketExplorerTable(table, displayedCampusSummaries, sortState);
+    updateMarketMap();
+    updateMarketExplorerUrl();
+    linkStatus.textContent = "";
+    linkStatus.hidden = true;
   }
 
   function refreshFromControls() {
@@ -2430,6 +2758,23 @@ function initializeMarketExplorer(rows) {
     render();
   });
 
+  document.querySelector("#market-copy-link").addEventListener("click", async () => {
+    if (!navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
+      linkStatus.textContent = "Clipboard access is unavailable in this browser context.";
+      linkStatus.hidden = false;
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      linkStatus.textContent = "Shareable link copied to clipboard.";
+      linkStatus.hidden = false;
+    } catch (error) {
+      console.error("Could not copy the Market Explorer link.", error);
+      linkStatus.textContent = "Could not copy the link. Check clipboard permissions and try again.";
+      linkStatus.hidden = false;
+    }
+  });
+
   table.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-sort-key]");
     if (!button) return;
@@ -2440,11 +2785,16 @@ function initializeMarketExplorer(rows) {
       sortState.key = key;
       sortState.direction = "asc";
     }
-    renderMarketExplorerTable(table, currentCampusSummaries, sortState);
+    renderMarketExplorerTable(table, displayedCampusSummaries, sortState);
   });
 
   updateDistanceSelection();
   render();
+  return () => {
+    initializeMarketMap();
+    if (marketMap) marketMap.invalidateSize({ pan: false });
+    updateMarketMap();
+  };
 }
 
 async function loadReport() {
@@ -2472,13 +2822,14 @@ async function loadReport() {
     initializeQ9(rows, result.cities);
     initializeQ10(rows, result.campuses);
     initializeP1(rows, result.campuses);
-    initializeMarketExplorer(rows);
+    const prepareMarketMap = initializeMarketExplorer(rows);
 
     status.className = "status status-ready";
     status.setAttribute("aria-busy", "false");
     status.querySelector(".status-indicator").setAttribute("aria-hidden", "true");
     status.lastChild.textContent = ` Analysis complete: ${result.totalRows.toLocaleString("en-US")} sales, ${result.validCount.toLocaleString("en-US")} valid-price sales, ${result.cities.length} cities and ${result.campuses.length} campus areas.`;
     report.hidden = false;
+    window.requestAnimationFrame(prepareMarketMap);
   } catch (caught) {
     console.error("Could not load or analyze the home-sales dataset.", caught);
     status.className = "status status-error";
