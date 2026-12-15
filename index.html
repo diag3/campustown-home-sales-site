@@ -209,6 +209,24 @@
             <tbody></tbody>
           </table>
         </div>
+        <section class="market-comparison-panel" aria-labelledby="market-comparison-title">
+          <div class="market-comparison-heading">
+            <h3 id="market-comparison-title">Compare campus areas</h3>
+            <p>This comparison uses the other Market Explorer filters, including the valid-price rule, but ignores the Campus area selection above so two markets can always be compared.</p>
+            <p class="market-comparison-note">Paired bars share a scale within each measure. Missing medians are shown as N/A.</p>
+          </div>
+          <div class="market-comparison-controls">
+            <label class="market-field" for="market-comparison-a">
+              <span>First campus</span>
+              <select id="market-comparison-a"></select>
+            </label>
+            <label class="market-field" for="market-comparison-b">
+              <span>Second campus</span>
+              <select id="market-comparison-b"></select>
+            </label>
+          </div>
+          <div class="market-comparison-results" id="market-comparison-results" aria-live="polite"></div>
+        </section>
       </section>
 
       <section class="report-section" id="q1" aria-labelledby="q1-title">

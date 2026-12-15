@@ -16,7 +16,9 @@ const MARKET_EXPLORER_PARAM_KEYS = [
   "me-max-price",
   "me-min-distance",
   "me-max-distance",
-  "me-garage"
+  "me-garage",
+  "me-compare-a",
+  "me-compare-b"
 ];
 
 function parseCSV(text) {
@@ -2236,6 +2238,76 @@ function renderMarketExplorerTable(table, summaries, sortState) {
   }
 }
 
+function renderMarketExplorerComparison(target, summaries, firstCampus, secondCampus) {
+  const summariesByCampus = new Map(
+    summaries.map((campusSummary) => [campusSummary.name, campusSummary])
+  );
+  const campuses = [firstCampus, secondCampus].map((name) => summariesByCampus.get(name));
+  const metrics = [
+    { key: "medianSalePrice", label: "Median sale price", format: formatCurrency },
+    {
+      key: "sales",
+      label: "Sales",
+      format: (value) => value.toLocaleString("en-US")
+    },
+    {
+      key: "medianDaysOnMarket",
+      label: "Median days on market",
+      format: (value) => `${formatDecimal(value)} days`
+    },
+    {
+      key: "medianDistanceToCampus",
+      label: "Median distance to campus",
+      format: (value) => `${formatDecimal(value)} mi`
+    }
+  ];
+
+  target.replaceChildren();
+  for (const metric of metrics) {
+    const values = campuses.map((campusSummary) => campusSummary[metric.key]);
+    const scaleMin = Math.min(0, ...values.filter((value) => value !== null));
+    const scaleMax = Math.max(0, ...values.filter((value) => value !== null));
+    const scaleSpan = scaleMax - scaleMin;
+    const zeroPosition = scaleSpan === 0 ? 0 : (-scaleMin / scaleSpan) * 100;
+    const card = makeElement("article", "market-comparison-metric");
+    card.append(makeElement("h4", "", metric.label));
+
+    campuses.forEach((campusSummary, index) => {
+      const value = values[index];
+      const series = makeElement(
+        "div",
+        `market-comparison-series ${index === 0 ? "market-comparison-first" : "market-comparison-second"}`
+      );
+      const heading = makeElement("div", "market-comparison-series-heading");
+      heading.append(makeElement("span", "", index === 0 ? "First campus" : "Second campus"));
+      heading.append(makeElement(
+        "strong",
+        "",
+        value === null ? "N/A" : metric.format(value)
+      ));
+      series.append(heading);
+
+      const track = makeElement("div", "market-comparison-track");
+      track.setAttribute("aria-hidden", "true");
+      track.style.setProperty("--market-comparison-zero", `${zeroPosition}%`);
+      const fill = makeElement("span", "market-comparison-fill");
+      const barStart = value === null || scaleSpan === 0
+        ? zeroPosition
+        : ((Math.min(value, 0) - scaleMin) / scaleSpan) * 100;
+      const barWidth = value === null || scaleSpan === 0
+        ? 0
+        : (Math.abs(value) / scaleSpan) * 100;
+      fill.style.left = `${barStart}%`;
+      fill.style.width = `${barWidth}%`;
+      track.append(fill);
+      series.append(track);
+      card.append(series);
+    });
+
+    target.append(card);
+  }
+}
+
 function initializeMarketExplorer(rows) {
   const validPriceRows = rows.filter((row) => isValidPrice(salePrice(row)));
   const campusNames = [...new Set(rows.map((row) => row.university.trim()))]
@@ -2265,8 +2337,16 @@ function initializeMarketExplorer(rows) {
     distanceBounds,
     garage: "any"
   };
+  const comparisonDefaults = {
+    firstCampus: "University of Illinois Urbana-Champaign",
+    secondCampus: "University of Michigan"
+  };
+  const comparisonState = { ...comparisonDefaults };
 
   const campusSelect = document.querySelector("#market-campus");
+  const comparisonASelect = document.querySelector("#market-comparison-a");
+  const comparisonBSelect = document.querySelector("#market-comparison-b");
+  const comparisonResults = document.querySelector("#market-comparison-results");
   const yearSelect = document.querySelector("#market-year");
   const bedroomSelect = document.querySelector("#market-bedroom");
   const garageSelect = document.querySelector("#market-garage");
@@ -2299,6 +2379,11 @@ function initializeMarketExplorer(rows) {
     const option = makeElement("option", "", campus);
     option.value = campus;
     campusSelect.append(option);
+    for (const select of [comparisonASelect, comparisonBSelect]) {
+      const comparisonOption = makeElement("option", "", campus);
+      comparisonOption.value = campus;
+      select.append(comparisonOption);
+    }
   }
   for (const year of saleYears) {
     const option = makeElement("option", "", String(year));
@@ -2353,10 +2438,18 @@ function initializeMarketExplorer(rows) {
     const year = Number(parameters.get("me-year"));
     const bedrooms = Number(parameters.get("me-bedrooms"));
     const garage = parameters.get("me-garage");
+    const comparisonA = parameters.get("me-compare-a");
+    const comparisonB = parameters.get("me-compare-b");
     filterState.campusArea = campusNames.includes(campus) ? campus : null;
     filterState.saleYear = saleYears.includes(year) ? year : null;
     filterState.bedroomCount = bedroomCounts.includes(bedrooms) ? bedrooms : null;
     filterState.garage = ["any", "yes", "no", "unknown"].includes(garage) ? garage : "any";
+    comparisonState.firstCampus = campusNames.includes(comparisonA)
+      ? comparisonA
+      : comparisonDefaults.firstCampus;
+    comparisonState.secondCampus = campusNames.includes(comparisonB)
+      ? comparisonB
+      : comparisonDefaults.secondCampus;
 
     filterState.minSalePrice = readFiniteQueryNumber(
       parameters,
@@ -2395,6 +2488,8 @@ function initializeMarketExplorer(rows) {
     }
 
     campusSelect.value = filterState.campusArea ?? "all";
+    comparisonASelect.value = comparisonState.firstCampus;
+    comparisonBSelect.value = comparisonState.secondCampus;
     yearSelect.value = filterState.saleYear === null ? "all" : String(filterState.saleYear);
     bedroomSelect.value = filterState.bedroomCount === null
       ? "any"
@@ -2494,6 +2589,12 @@ function initializeMarketExplorer(rows) {
       url.searchParams.set("me-max-distance", String(Number(filterState.maxDistance.toFixed(1))));
     }
     if (filterState.garage !== "any") url.searchParams.set("me-garage", filterState.garage);
+    if (comparisonState.firstCampus !== comparisonDefaults.firstCampus) {
+      url.searchParams.set("me-compare-a", comparisonState.firstCampus);
+    }
+    if (comparisonState.secondCampus !== comparisonDefaults.secondCampus) {
+      url.searchParams.set("me-compare-b", comparisonState.secondCampus);
+    }
     window.history.replaceState(
       window.history.state,
       "",
@@ -2662,6 +2763,10 @@ function initializeMarketExplorer(rows) {
 
   function render() {
     const selectedRows = filterMarketExplorerRows(rows, filterState);
+    const comparisonRows = filterMarketExplorerRows(rows, {
+      ...filterState,
+      campusArea: null
+    });
     const prices = selectedRows.map(salePrice);
     const days = selectedRows
       .map(daysOnMarket)
@@ -2670,6 +2775,12 @@ function initializeMarketExplorer(rows) {
       .map(marketExplorerDistance)
       .filter((value) => value !== null);
     currentCampusSummaries = summarizeMarketExplorerCampuses(selectedRows, campusNames);
+    renderMarketExplorerComparison(
+      comparisonResults,
+      summarizeMarketExplorerCampuses(comparisonRows, campusNames),
+      comparisonState.firstCampus,
+      comparisonState.secondCampus
+    );
 
     summary.querySelector("#market-median-price").textContent =
       prices.length ? formatCurrency(median(prices)) : "N/A";
@@ -2708,6 +2819,14 @@ function initializeMarketExplorer(rows) {
   for (const select of [campusSelect, yearSelect, bedroomSelect, garageSelect]) {
     select.addEventListener("change", refreshFromControls);
   }
+  comparisonASelect.addEventListener("change", () => {
+    comparisonState.firstCampus = comparisonASelect.value;
+    render();
+  });
+  comparisonBSelect.addEventListener("change", () => {
+    comparisonState.secondCampus = comparisonBSelect.value;
+    render();
+  });
   for (const input of [minPriceInput, maxPriceInput]) {
     input.addEventListener("input", refreshFromControls);
   }
@@ -2736,6 +2855,10 @@ function initializeMarketExplorer(rows) {
 
   document.querySelector("#market-reset").addEventListener("click", () => {
     campusSelect.value = "all";
+    comparisonState.firstCampus = comparisonDefaults.firstCampus;
+    comparisonState.secondCampus = comparisonDefaults.secondCampus;
+    comparisonASelect.value = comparisonState.firstCampus;
+    comparisonBSelect.value = comparisonState.secondCampus;
     yearSelect.value = "all";
     bedroomSelect.value = "any";
     garageSelect.value = "any";
