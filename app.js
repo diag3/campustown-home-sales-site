@@ -4,6 +4,7 @@ const DATA_URL = "data/college_town_home_sales.csv";
 const MIN_VALID_PRICE = 10000;
 const MAX_VALID_PRICE = 5000000;
 const SVG_NS = "http://www.w3.org/2000/svg";
+const THEME_STORAGE_KEY = "college-town-index-theme";
 const MONTH_NAMES = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December"
@@ -20,6 +21,40 @@ const MARKET_EXPLORER_PARAM_KEYS = [
   "me-compare-a",
   "me-compare-b"
 ];
+
+function initializeThemeToggle() {
+  const toggle = document.querySelector("#theme-toggle");
+  const status = document.querySelector("#theme-status");
+  let savedTheme = null;
+  try {
+    savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
+  } catch (error) {
+    console.error("Could not read the saved color theme.", error);
+    status.textContent = "Saved theme preference could not be read; using light mode.";
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    toggle.setAttribute("aria-pressed", String(theme === "dark"));
+    toggle.setAttribute(
+      "aria-label",
+      theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+    );
+  }
+
+  applyTheme(savedTheme === "dark" ? "dark" : "light");
+  toggle.addEventListener("click", () => {
+    const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    applyTheme(theme);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+      status.textContent = "";
+    } catch (error) {
+      console.error("Could not save the color theme preference.", error);
+      status.textContent = "Theme changed, but the preference could not be saved.";
+    }
+  });
+}
 
 function parseCSV(text) {
   const rows = [];
@@ -2635,14 +2670,13 @@ function initializeMarketExplorer(rows) {
       const selected = filterState.campusArea === name;
       marker.setStyle({
         radius: selected ? 9 : 7,
-        color: selected ? "#806329" : "#465f50",
-        fillColor: selected ? "#b28a42" : "#75877a",
         fillOpacity: 0.92,
         weight: selected ? 3 : 2
       });
 
       const element = marker.getElement();
       if (element) {
+        element.classList.toggle("market-marker-selected", selected);
         const label = `${name}: ${summaryForCampus.sales.toLocaleString("en-US")} matching sales; median price ${
           summaryForCampus.medianSalePrice === null
             ? "not available"
@@ -2716,7 +2750,7 @@ function initializeMarketExplorer(rows) {
         if (location.latitude === null || location.longitude === null) continue;
         const marker = leaflet.circleMarker(
           [location.latitude, location.longitude],
-          { radius: 7, color: "#465f50", fillColor: "#75877a", fillOpacity: 0.92, weight: 2 }
+          { radius: 7, fillOpacity: 0.92, weight: 2 }
         );
         marker.bindTooltip(makeMarketTooltip({
           name: location.name,
@@ -2963,4 +2997,5 @@ async function loadReport() {
   }
 }
 
+initializeThemeToggle();
 loadReport();

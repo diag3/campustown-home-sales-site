@@ -20,7 +20,14 @@
       <span class="wordmark-mark" aria-hidden="true">C</span>
       <span>The College Town Index</span>
     </a>
-    <span class="header-note">College-town housing report <span aria-hidden="true">/</span> Part 2</span>
+    <div class="header-tools">
+      <span class="header-note">College-town housing report <span aria-hidden="true">/</span> Part 2</span>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Enable dark mode" aria-pressed="false">
+        <span class="theme-toggle-track" aria-hidden="true"><span></span></span>
+        <span>Dark mode</span>
+      </button>
+      <span class="theme-status" id="theme-status" role="status" aria-live="polite"></span>
+    </div>
   </header>
 
   <main id="top">
@@ -562,22 +569,27 @@
         </article>
       </section>
 
-      <aside class="methods" aria-labelledby="methods-title">
-        <p class="section-kicker">Reading the data</p>
-        <h2 id="methods-title">Definitions &amp; limits</h2>
-        <ul>
-          <li><strong>Valid sale price:</strong> $10,000 through $5,000,000, inclusive. Q2 and the unrestricted side of Q3 intentionally use all prices.</li>
-          <li><strong>City:</strong> city and state together. <strong>Campus area:</strong> the dataset's university field.</li>
-          <li><strong>Days on market:</strong> contract date minus list date. Only sales with both dates are included; blanks are not zero.</li>
-          <li><strong>Year-over-year:</strong> year and month come from sale date. Each year's median uses valid prices.</li>
-          <li><strong>Tax burden:</strong> 100 × eligible annual tax total ÷ eligible sale-price total; each included tax is greater than zero and less than 10% of its sale price. This is a ratio of sums, not an average of individual ratios.</li>
-          <li><strong>Q7 bedroom count:</strong> An exact match on the reported bedroom count; blank values are excluded, not treated as zero. Q7 does not change the fixed Q1–Q6 results.</li>
-          <li><strong>Q8 days on market:</strong> Contract date minus list date, with both dates required and zero-day sales included. The selected price endpoints are inclusive within the valid-price rule. Each city’s median and count use every qualifying dated sale; Q8 controls do not change Q1–Q7.</li>
-          <li><strong>Q9 monthly sales:</strong> Count every row with a valid <code>sale_date</code> for the selected city and year, without a sale-price restriction or street-address deduplication. Months with no sales remain visible as zero.</li>
-          <li><strong>Q10 campus distance:</strong> Keep valid-price sales at or below the selected maximum budget and with at least the selected reported bedroom count. Report all qualifying sales, but calculate the median and ECDF only from rows with a valid <code>miles_to_campus</code> value. The budget and selections change only Q10.</li>
-          <li>Sales are never deduplicated by street address. The dataset's <code>listing_id</code> identifies each row; <code>home_type</code> is not used to define property groups.</li>
-        </ul>
-      </aside>
+      <section class="methods" aria-labelledby="methods-title">
+        <h2 id="methods-title">Data and Methods</h2>
+        <h3>About the data</h3>
+        <p>The College Town Index draws on 35,442 completed home sales across 18 cities and towns surrounding 11 university campuses in the United States. The data was collected from public property listings in March 2026. Although many of the property details also appear in county records, the information has not been independently verified against those records.</p>
+        <h3>Which sales are included?</h3>
+        <p>Most of the analysis is based on homes sold for between $10,000 and $5 million, including both endpoints. This leaves 35,371 sales. Some of the prices outside this range are clearly errors, while others may represent actual luxury home sales. The price restriction is therefore a way of defining the scope of the analysis rather than deciding which sales are genuine.</p>
+        <p>Questions 2, 3 and 9 use the full dataset without this price restriction.</p>
+        <h3>How markets are defined</h3>
+        <p>A campus area can include more than one city. For instance, the University of Illinois housing market includes sales in Champaign, Urbana and Savoy. When comparing individual cities, each city is identified by both its name and state.</p>
+        <p>Distances to campus are measured in a straight line rather than by driving distance. The map markers represent the approximate center of recorded sales around each university, not the exact location of the campus.</p>
+        <h3>How the numbers are calculated</h3>
+        <p>Most comparisons use the median because a handful of unusually expensive homes or properties that take exceptionally long to sell can pull an average away from what is typical of the market.</p>
+        <p>Days on market is calculated as the number of days between the listing date and the date a home went under contract. Sales missing either date are excluded from this calculation, but they can still be included in other analyses. Homes that genuinely went under contract on the day they were listed are counted as zero days.</p>
+        <p>Missing values are never treated as zero. Where a calculation cannot be made, the result is displayed as N/A. Missing information about a home feature is treated as unknown rather than assumed to be absent.</p>
+        <p>Monthly and yearly comparisons are based on the date the sale closed. Prices are rounded to the nearest dollar, while other calculated measures are generally displayed to one decimal place. Ties are reported wherever they occur.</p>
+        <p>Each sale is identified by its unique listing ID. Multiple sales at the same street address are retained because a property may have sold more than once, or an address may contain several individual housing units.</p>
+        <h3>Reading the charts</h3>
+        <p>The website uses bar charts to compare markets, line charts to show changes over time, scatter plots to examine relationships between measures, and a cumulative distribution chart to show how qualifying home sales are distributed by distance from campus.</p>
+        <h3>Data source</h3>
+        <p>College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026. <a href="docs/data_description_sheet.md">Read the data description sheet</a>.</p>
+      </section>
     </div>
 
     <footer class="site-footer">
