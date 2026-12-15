@@ -763,6 +763,53 @@ function daysOnMarket(row) {
   return (end - start) / 86400000;
 }
 
+function marketExplorerDistance(row) {
+  const rawDistance = String(row.miles_to_campus ?? "").trim();
+  if (!rawDistance) return null;
+  const distance = Number(rawDistance);
+  return Number.isFinite(distance) ? distance : null;
+}
+
+function marketExplorerSaleYear(row) {
+  const saleDate = String(row.sale_date ?? "").trim();
+  const yearText = saleDate.slice(0, 4);
+  return /^\d{4}$/.test(yearText) ? Number(yearText) : null;
+}
+
+function marketExplorerGarageStatus(row) {
+  const value = String(row.has_garage ?? "").trim();
+  if (value === "1") return "yes";
+  if (value === "0") return "no";
+  return "unknown";
+}
+
+function filterMarketExplorerRows(rows, filters) {
+  const distanceFilterIsActive =
+    filters.minDistance > filters.distanceBounds.min ||
+    filters.maxDistance < filters.distanceBounds.max;
+
+  return rows.filter((row) => {
+    const price = salePrice(row);
+    if (!isValidPrice(price)) return false;
+    if (filters.campusArea !== null && row.university.trim() !== filters.campusArea) return false;
+    if (filters.saleYear !== null && marketExplorerSaleYear(row) !== filters.saleYear) return false;
+    if (
+      filters.bedroomCount !== null &&
+      (!String(row.beds ?? "").trim() || Number(row.beds) !== filters.bedroomCount)
+    ) return false;
+    if (price < filters.minSalePrice || price > filters.maxSalePrice) return false;
+    if (filters.garage !== "any" && marketExplorerGarageStatus(row) !== filters.garage) return false;
+
+    if (distanceFilterIsActive) {
+      const distance = marketExplorerDistance(row);
+      if (distance === null || distance < filters.minDistance || distance > filters.maxDistance) {
+        return false;
+      }
+    }
+    return true;
+  });
+}
+
 function linearQuantile(sortedValues, probability) {
   if (sortedValues.length === 0) {
     throw new Error("Cannot calculate a quantile without observations.");
@@ -2002,6 +2049,404 @@ function initializeP1(rows, q5Campuses) {
   render();
 }
 
+function summarizeMarketExplorerCampuses(rows, campusNames) {
+  const rowsByCampus = new Map(campusNames.map((name) => [name, []]));
+  for (const row of rows) {
+    rowsByCampus.get(row.university.trim()).push(row);
+  }
+
+  return campusNames.map((name) => {
+    const campusRows = rowsByCampus.get(name);
+    const prices = campusRows.map(salePrice);
+    const days = campusRows
+      .map(daysOnMarket)
+      .filter((value) => value !== null);
+    const distances = campusRows
+      .map(marketExplorerDistance)
+      .filter((value) => value !== null);
+    return {
+      name,
+      sales: campusRows.length,
+      medianSalePrice: prices.length ? median(prices) : null,
+      medianDaysOnMarket: days.length ? median(days) : null,
+      medianDistanceToCampus: distances.length ? median(distances) : null,
+      daysCount: days.length,
+      distanceCount: distances.length
+    };
+  });
+}
+
+function renderMarketExplorerChart(target, summaries) {
+  const chartRows = summaries
+    .filter((summary) => summary.medianSalePrice !== null)
+    .sort((left, right) => left.medianSalePrice - right.medianSalePrice || left.name.localeCompare(right.name));
+  if (chartRows.length === 0) {
+    appendChartHeading(target, "Median sale price by campus area", "Current filtered sample");
+    target.append(makeElement("p", "market-chart-empty", "No campus areas have sales to chart for these filters."));
+    return;
+  }
+
+  const maxValue = Math.max(...chartRows.map((summary) => summary.medianSalePrice));
+  renderBars(target, {
+    title: "Median sale price by campus area",
+    subtitle: "Hover or focus a bar to see its sales count.",
+    axisTitle: "Median sale price (USD)",
+    rows: chartRows.map((summary) => ({
+      label: summary.name,
+      medianSalePrice: summary.medianSalePrice,
+      count: summary.sales
+    })),
+    maxValue,
+    series: [{
+      key: "medianSalePrice",
+      label: "Median sale price",
+      format: formatCurrency
+    }],
+    tickValues: [0, maxValue / 4, maxValue / 2, (maxValue * 3) / 4, maxValue],
+    formatAxis: formatCompactCurrency
+  });
+
+  target.querySelectorAll(".bar-row").forEach((bar, index) => {
+    const summary = chartRows[index];
+    bar.title = `${summary.name}: ${summary.sales.toLocaleString("en-US")} sales; median sale price ${formatCurrency(summary.medianSalePrice)}.`;
+  });
+}
+
+function renderMarketExplorerTable(table, summaries, sortState) {
+  const ordered = [...summaries].sort((left, right) => {
+    const leftValue = left[sortState.key];
+    const rightValue = right[sortState.key];
+    if (leftValue === null && rightValue !== null) return 1;
+    if (rightValue === null && leftValue !== null) return -1;
+    if (leftValue === null && rightValue === null) return left.name.localeCompare(right.name);
+    const comparison = sortState.key === "name"
+      ? leftValue.localeCompare(rightValue)
+      : leftValue - rightValue;
+    return comparison
+      ? comparison * (sortState.direction === "asc" ? 1 : -1)
+      : left.name.localeCompare(right.name);
+  });
+
+  const body = table.querySelector("tbody");
+  body.replaceChildren();
+  for (const summary of ordered) {
+    const row = makeElement("tr", "");
+    const campusCell = makeElement("th", "", summary.name);
+    campusCell.scope = "row";
+    row.append(campusCell);
+    const salesCell = makeElement("td", "market-cell-primary", summary.sales.toLocaleString("en-US"));
+    salesCell.dataset.label = "Sales";
+    row.append(salesCell);
+    const priceCell = makeElement(
+      "td",
+      "market-cell-primary",
+      summary.medianSalePrice === null ? "N/A" : formatCurrency(summary.medianSalePrice)
+    );
+    priceCell.dataset.label = "Median sale price";
+    row.append(priceCell);
+
+    const daysCell = makeElement("td");
+    daysCell.dataset.label = "Median days on market";
+    daysCell.append(makeElement(
+      "span",
+      "market-cell-primary",
+      summary.medianDaysOnMarket === null ? "N/A" : `${formatDecimal(summary.medianDaysOnMarket)} days`
+    ));
+    if (summary.medianDaysOnMarket !== null) {
+      daysCell.append(makeElement(
+        "span",
+        "market-cell-secondary",
+        `n = ${summary.daysCount.toLocaleString("en-US")}`
+      ));
+    }
+    row.append(daysCell);
+
+    const distanceCell = makeElement("td");
+    distanceCell.dataset.label = "Median distance to campus";
+    distanceCell.append(makeElement(
+      "span",
+      "market-cell-primary",
+      summary.medianDistanceToCampus === null
+        ? "N/A"
+        : `${formatDecimal(summary.medianDistanceToCampus)} mi`
+    ));
+    if (summary.medianDistanceToCampus !== null) {
+      distanceCell.append(makeElement(
+        "span",
+        "market-cell-secondary",
+        `n = ${summary.distanceCount.toLocaleString("en-US")}`
+      ));
+    }
+    row.append(distanceCell);
+    body.append(row);
+  }
+
+  for (const header of table.querySelectorAll("thead th[data-sort-key]")) {
+    const sorted = header.dataset.sortKey === sortState.key;
+    header.setAttribute(
+      "aria-sort",
+      sorted ? (sortState.direction === "asc" ? "ascending" : "descending") : "none"
+    );
+  }
+}
+
+function initializeMarketExplorer(rows) {
+  const validPriceRows = rows.filter((row) => isValidPrice(salePrice(row)));
+  const campusNames = [...new Set(rows.map((row) => row.university.trim()))]
+    .sort((left, right) => left.localeCompare(right));
+  const saleYears = [...new Set(rows.map(marketExplorerSaleYear).filter((year) => year !== null))]
+    .sort((left, right) => left - right);
+  const bedroomCounts = [...new Set(rows
+    .map((row) => String(row.beds ?? "").trim())
+    .filter((value) => value !== "")
+    .map(Number)
+    .filter(Number.isInteger))]
+    .sort((left, right) => left - right);
+  const distances = validPriceRows
+    .map(marketExplorerDistance)
+    .filter((distance) => distance !== null);
+  const distanceBounds = distances.length
+    ? { min: Math.min(...distances), max: Math.max(...distances) }
+    : { min: 0, max: 0 };
+  const filterState = {
+    campusArea: null,
+    saleYear: null,
+    bedroomCount: null,
+    minSalePrice: MIN_VALID_PRICE,
+    maxSalePrice: MAX_VALID_PRICE,
+    minDistance: distanceBounds.min,
+    maxDistance: distanceBounds.max,
+    distanceBounds,
+    garage: "any"
+  };
+
+  const campusSelect = document.querySelector("#market-campus");
+  const yearSelect = document.querySelector("#market-year");
+  const bedroomSelect = document.querySelector("#market-bedroom");
+  const garageSelect = document.querySelector("#market-garage");
+  const minPriceInput = document.querySelector("#market-min-price");
+  const maxPriceInput = document.querySelector("#market-max-price");
+  const minDistanceInput = document.querySelector("#market-min-distance");
+  const maxDistanceInput = document.querySelector("#market-max-distance");
+  const minDistanceSlider = document.querySelector("#market-min-distance-slider");
+  const maxDistanceSlider = document.querySelector("#market-max-distance-slider");
+  const distanceSelection = document.querySelector("#market-distance-selection");
+  const distanceLimits = document.querySelector("#market-distance-limits");
+  const filterError = document.querySelector("#market-filter-error");
+  const emptyState = document.querySelector("#market-empty-state");
+  const summary = document.querySelector("#market-summary");
+  const chart = document.querySelector("#market-chart");
+  const table = document.querySelector("#market-results-table");
+  const sortState = { key: "name", direction: "asc" };
+  let currentCampusSummaries = [];
+
+  for (const campus of campusNames) {
+    const option = makeElement("option", "", campus);
+    option.value = campus;
+    campusSelect.append(option);
+  }
+  for (const year of saleYears) {
+    const option = makeElement("option", "", String(year));
+    option.value = String(year);
+    yearSelect.append(option);
+  }
+  for (const bedroomCount of bedroomCounts) {
+    const option = makeElement("option", "", String(bedroomCount));
+    option.value = String(bedroomCount);
+    bedroomSelect.append(option);
+  }
+
+  minPriceInput.value = String(MIN_VALID_PRICE);
+  maxPriceInput.value = String(MAX_VALID_PRICE);
+  for (const input of [minDistanceInput, minDistanceSlider]) {
+    input.min = String(distanceBounds.min);
+    input.max = String(distanceBounds.max);
+  }
+  for (const input of [maxDistanceInput, maxDistanceSlider]) {
+    input.min = String(distanceBounds.min);
+    input.max = String(distanceBounds.max);
+  }
+  minDistanceInput.value = formatDecimal(distanceBounds.min);
+  maxDistanceInput.value = formatDecimal(distanceBounds.max);
+  minDistanceSlider.value = String(distanceBounds.min);
+  maxDistanceSlider.value = String(distanceBounds.max);
+  minDistanceSlider.disabled = distances.length === 0;
+  maxDistanceSlider.disabled = distances.length === 0;
+  minDistanceInput.disabled = distances.length === 0;
+  maxDistanceInput.disabled = distances.length === 0;
+  distanceLimits.textContent = distances.length
+    ? `Available range: ${formatDecimal(distanceBounds.min)}–${formatDecimal(distanceBounds.max)} miles; slider steps are 0.1 mile.`
+    : "No valid campus distances are available in the valid-price sample.";
+
+  function updateDistanceSelection() {
+    const range = distanceBounds.max - distanceBounds.min;
+    const left = range === 0 ? 0 : ((filterState.minDistance - distanceBounds.min) / range) * 100;
+    const right = range === 0 ? 100 : ((filterState.maxDistance - distanceBounds.min) / range) * 100;
+    distanceSelection.style.left = `${left}%`;
+    distanceSelection.style.width = `${Math.max(0, right - left)}%`;
+  }
+
+  function showFilterError(message) {
+    filterError.textContent = message;
+    filterError.hidden = !message;
+  }
+
+  function readPriceInputs() {
+    const minText = minPriceInput.value.trim();
+    const maxText = maxPriceInput.value.trim();
+    const min = Number(minText);
+    const max = Number(maxText);
+    if (!minText || !maxText || !Number.isFinite(min) || !Number.isFinite(max)) {
+      showFilterError("Enter numeric minimum and maximum sale prices.");
+      return false;
+    }
+    if (min > max) {
+      showFilterError("Minimum sale price must not exceed maximum sale price.");
+      return false;
+    }
+    filterState.minSalePrice = min;
+    filterState.maxSalePrice = max;
+    return true;
+  }
+
+  function readDistanceInputs() {
+    const minText = minDistanceInput.value.trim();
+    const maxText = maxDistanceInput.value.trim();
+    const min = Number(minText);
+    const max = Number(maxText);
+    if (!minText || !maxText || !Number.isFinite(min) || !Number.isFinite(max)) {
+      showFilterError("Enter numeric minimum and maximum campus distances.");
+      return false;
+    }
+    if (minDistanceInput.validity.stepMismatch || maxDistanceInput.validity.stepMismatch) {
+      showFilterError("Campus distance values must use 0.1-mile increments.");
+      return false;
+    }
+    if (min < distanceBounds.min || max > distanceBounds.max || min > max) {
+      showFilterError(`Choose a distance range from ${formatDecimal(distanceBounds.min)} to ${formatDecimal(distanceBounds.max)} miles with the minimum no greater than the maximum.`);
+      return false;
+    }
+    filterState.minDistance = min;
+    filterState.maxDistance = max;
+    minDistanceSlider.value = String(min);
+    maxDistanceSlider.value = String(max);
+    updateDistanceSelection();
+    return true;
+  }
+
+  function readSelects() {
+    filterState.campusArea = campusSelect.value === "all" ? null : campusSelect.value;
+    filterState.saleYear = yearSelect.value === "all" ? null : Number(yearSelect.value);
+    filterState.bedroomCount = bedroomSelect.value === "any" ? null : Number(bedroomSelect.value);
+    filterState.garage = garageSelect.value;
+  }
+
+  function render() {
+    const selectedRows = filterMarketExplorerRows(rows, filterState);
+    const prices = selectedRows.map(salePrice);
+    const days = selectedRows
+      .map(daysOnMarket)
+      .filter((value) => value !== null);
+    const selectedDistances = selectedRows
+      .map(marketExplorerDistance)
+      .filter((value) => value !== null);
+    currentCampusSummaries = summarizeMarketExplorerCampuses(selectedRows, campusNames);
+
+    summary.querySelector("#market-median-price").textContent =
+      prices.length ? formatCurrency(median(prices)) : "N/A";
+    summary.querySelector("#market-sales-count").textContent =
+      selectedRows.length.toLocaleString("en-US");
+    summary.querySelector("#market-median-dom").textContent =
+      days.length ? `${formatDecimal(median(days))} days` : "N/A";
+    summary.querySelector("#market-dom-count").textContent =
+      `${days.length.toLocaleString("en-US")} sales with both dates`;
+    summary.querySelector("#market-median-distance").textContent =
+      selectedDistances.length ? `${formatDecimal(median(selectedDistances))} mi` : "N/A";
+    summary.querySelector("#market-distance-count").textContent =
+      `${selectedDistances.length.toLocaleString("en-US")} sales with valid distances`;
+
+    emptyState.hidden = selectedRows.length > 0;
+    renderMarketExplorerChart(chart, currentCampusSummaries);
+    renderMarketExplorerTable(table, currentCampusSummaries, sortState);
+  }
+
+  function refreshFromControls() {
+    if (!readPriceInputs() || !readDistanceInputs()) return;
+    readSelects();
+    showFilterError("");
+    render();
+  }
+
+  for (const select of [campusSelect, yearSelect, bedroomSelect, garageSelect]) {
+    select.addEventListener("change", refreshFromControls);
+  }
+  for (const input of [minPriceInput, maxPriceInput]) {
+    input.addEventListener("input", refreshFromControls);
+  }
+  for (const input of [minDistanceInput, maxDistanceInput]) {
+    input.addEventListener("input", refreshFromControls);
+  }
+
+  function updateFromDistanceSlider(changedSlider) {
+    let min = Number(minDistanceSlider.value);
+    let max = Number(maxDistanceSlider.value);
+    if (min > max) {
+      if (changedSlider === minDistanceSlider) {
+        max = min;
+        maxDistanceSlider.value = String(max);
+      } else {
+        min = max;
+        minDistanceSlider.value = String(min);
+      }
+    }
+    minDistanceInput.value = formatDecimal(min);
+    maxDistanceInput.value = formatDecimal(max);
+    refreshFromControls();
+  }
+  minDistanceSlider.addEventListener("input", () => updateFromDistanceSlider(minDistanceSlider));
+  maxDistanceSlider.addEventListener("input", () => updateFromDistanceSlider(maxDistanceSlider));
+
+  document.querySelector("#market-reset").addEventListener("click", () => {
+    campusSelect.value = "all";
+    yearSelect.value = "all";
+    bedroomSelect.value = "any";
+    garageSelect.value = "any";
+    minPriceInput.value = String(MIN_VALID_PRICE);
+    maxPriceInput.value = String(MAX_VALID_PRICE);
+    minDistanceInput.value = formatDecimal(distanceBounds.min);
+    maxDistanceInput.value = formatDecimal(distanceBounds.max);
+    minDistanceSlider.value = String(distanceBounds.min);
+    maxDistanceSlider.value = String(distanceBounds.max);
+    filterState.campusArea = null;
+    filterState.saleYear = null;
+    filterState.bedroomCount = null;
+    filterState.minSalePrice = MIN_VALID_PRICE;
+    filterState.maxSalePrice = MAX_VALID_PRICE;
+    filterState.minDistance = distanceBounds.min;
+    filterState.maxDistance = distanceBounds.max;
+    filterState.garage = "any";
+    showFilterError("");
+    updateDistanceSelection();
+    render();
+  });
+
+  table.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-sort-key]");
+    if (!button) return;
+    const key = button.dataset.sortKey;
+    if (sortState.key === key) {
+      sortState.direction = sortState.direction === "asc" ? "desc" : "asc";
+    } else {
+      sortState.key = key;
+      sortState.direction = "asc";
+    }
+    renderMarketExplorerTable(table, currentCampusSummaries, sortState);
+  });
+
+  updateDistanceSelection();
+  render();
+}
+
 async function loadReport() {
   const status = document.querySelector("#status");
   const error = document.querySelector("#error");
@@ -2027,6 +2472,7 @@ async function loadReport() {
     initializeQ9(rows, result.cities);
     initializeQ10(rows, result.campuses);
     initializeP1(rows, result.campuses);
+    initializeMarketExplorer(rows);
 
     status.className = "status status-ready";
     status.setAttribute("aria-busy", "false");

@@ -45,6 +45,156 @@
         <p>Q1–Q6 always use the complete dataset. Q7–Q10 selections update only their own sections; they do not affect one another.</p>
       </div>
 
+      <section class="report-section market-explorer-section" id="market-explorer" aria-labelledby="market-explorer-title">
+        <div class="section-heading">
+          <span class="question-number" aria-hidden="true">ME</span>
+          <div>
+            <p class="section-kicker">Explore the data</p>
+            <h2 id="market-explorer-title">Market Explorer</h2>
+          </div>
+        </div>
+        <p class="market-explorer-intro">Filter valid-price sales across campus areas, years, bedrooms, prices, distances and garage status.</p>
+        <div class="market-explorer-controls" aria-label="Market Explorer filters">
+          <label class="market-field" for="market-campus">
+            <span>Campus area</span>
+            <select id="market-campus">
+              <option value="all">All campus areas</option>
+            </select>
+          </label>
+          <label class="market-field" for="market-year">
+            <span>Sale year</span>
+            <select id="market-year">
+              <option value="all">All years</option>
+            </select>
+          </label>
+          <label class="market-field" for="market-bedroom">
+            <span>Bedrooms</span>
+            <select id="market-bedroom">
+              <option value="any">Any</option>
+            </select>
+          </label>
+          <label class="market-field" for="market-garage">
+            <span>Garage</span>
+            <select id="market-garage">
+              <option value="any">Any</option>
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+              <option value="unknown">Unknown</option>
+            </select>
+          </label>
+          <fieldset class="market-range-group market-price-range">
+            <legend>Sale price</legend>
+            <div class="market-range-inputs">
+              <label class="market-field" for="market-min-price">
+                <span>Minimum ($)</span>
+                <input id="market-min-price" type="number" step="any" inputmode="decimal" value="10000">
+              </label>
+              <label class="market-field" for="market-max-price">
+                <span>Maximum ($)</span>
+                <input id="market-max-price" type="number" step="any" inputmode="decimal" value="5000000">
+              </label>
+            </div>
+          </fieldset>
+          <fieldset class="market-range-group market-distance-range">
+            <legend id="market-distance-title">Distance to campus (miles)</legend>
+            <div class="market-range-inputs">
+              <label class="market-field" for="market-min-distance">
+                <span>Minimum (mi)</span>
+                <input id="market-min-distance" type="number" step="0.1" inputmode="decimal">
+              </label>
+              <label class="market-field" for="market-max-distance">
+                <span>Maximum (mi)</span>
+                <input id="market-max-distance" type="number" step="0.1" inputmode="decimal">
+              </label>
+            </div>
+            <div class="market-dual-slider" role="group" aria-labelledby="market-distance-title">
+              <span class="market-slider-track" aria-hidden="true"></span>
+              <span class="market-slider-selection" id="market-distance-selection" aria-hidden="true"></span>
+              <input id="market-min-distance-slider" type="range" step="0.1" aria-label="Minimum distance to campus slider">
+              <input id="market-max-distance-slider" type="range" step="0.1" aria-label="Maximum distance to campus slider">
+            </div>
+            <p class="market-range-limits" id="market-distance-limits"></p>
+          </fieldset>
+          <div class="market-filter-actions">
+            <p class="market-filter-help">Every selection uses AND logic. The valid-price rule is always applied.</p>
+            <button type="button" class="market-reset-button" id="market-reset">Reset filters</button>
+          </div>
+          <p class="market-filter-error" id="market-filter-error" role="alert" hidden></p>
+        </div>
+        <p class="market-empty-state" id="market-empty-state" role="status" hidden>No sales match these filters. Adjust a selection or reset the filters.</p>
+        <div class="market-summary" id="market-summary" aria-live="polite">
+          <article class="market-metric-card">
+            <h3>Median sale price</h3>
+            <p id="market-median-price">—</p>
+          </article>
+          <article class="market-metric-card">
+            <h3>Number of sales</h3>
+            <p id="market-sales-count">—</p>
+          </article>
+          <article class="market-metric-card">
+            <h3>Median days on market</h3>
+            <p id="market-median-dom">—</p>
+            <span id="market-dom-count"></span>
+          </article>
+          <article class="market-metric-card">
+            <h3>Median distance to campus</h3>
+            <p id="market-median-distance">—</p>
+            <span id="market-distance-count"></span>
+          </article>
+        </div>
+        <div class="chart-panel market-chart-panel" id="market-chart"></div>
+        <div class="market-table-panel">
+          <table class="market-results-table" id="market-results-table">
+            <caption>Campus summaries reflect the current filters. Missing medians are shown as N/A, not zero.</caption>
+            <thead>
+              <tr>
+                <th scope="col" data-sort-key="name" aria-sort="ascending">
+                  <button type="button" data-sort-key="name">Campus area
+                    <svg class="market-sort-icon" viewBox="0 0 12 14" aria-hidden="true">
+                      <path class="market-sort-up" d="M2 5 6 1 10 5"></path>
+                      <path class="market-sort-down" d="M2 9 6 13 10 9"></path>
+                    </svg>
+                  </button>
+                </th>
+                <th scope="col" data-sort-key="sales" aria-sort="none">
+                  <button type="button" data-sort-key="sales">Sales
+                    <svg class="market-sort-icon" viewBox="0 0 12 14" aria-hidden="true">
+                      <path class="market-sort-up" d="M2 5 6 1 10 5"></path>
+                      <path class="market-sort-down" d="M2 9 6 13 10 9"></path>
+                    </svg>
+                  </button>
+                </th>
+                <th scope="col" data-sort-key="medianSalePrice" aria-sort="none">
+                  <button type="button" data-sort-key="medianSalePrice">Median sale price
+                    <svg class="market-sort-icon" viewBox="0 0 12 14" aria-hidden="true">
+                      <path class="market-sort-up" d="M2 5 6 1 10 5"></path>
+                      <path class="market-sort-down" d="M2 9 6 13 10 9"></path>
+                    </svg>
+                  </button>
+                </th>
+                <th scope="col" data-sort-key="medianDaysOnMarket" aria-sort="none">
+                  <button type="button" data-sort-key="medianDaysOnMarket">Median days on market
+                    <svg class="market-sort-icon" viewBox="0 0 12 14" aria-hidden="true">
+                      <path class="market-sort-up" d="M2 5 6 1 10 5"></path>
+                      <path class="market-sort-down" d="M2 9 6 13 10 9"></path>
+                    </svg>
+                  </button>
+                </th>
+                <th scope="col" data-sort-key="medianDistanceToCampus" aria-sort="none">
+                  <button type="button" data-sort-key="medianDistanceToCampus">Median distance to campus
+                    <svg class="market-sort-icon" viewBox="0 0 12 14" aria-hidden="true">
+                      <path class="market-sort-up" d="M2 5 6 1 10 5"></path>
+                      <path class="market-sort-down" d="M2 9 6 13 10 9"></path>
+                    </svg>
+                  </button>
+                </th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
       <section class="report-section" id="q1" aria-labelledby="q1-title">
         <div class="section-heading">
           <span class="question-number">Q1</span>
