@@ -29,3 +29,9 @@ Copy this outline for each entry:
 - **Asked:** "Fix the horizontal bar chart for median sale price by city. Make each bar length proportional to its median on a common zero-based scale, keep the cities sorted highest to lowest, retain dollar labels, and add a labeled price axis."
 - **Agent produced:** Updated `index.html` so bar tracks and bars use block-level sizing, bars use a shared $0-to-$1 million scale for the current data, and a labeled axis with ticks is rendered above the chart.
 - **Checked or changed:** Verified the chart in a browser and checked computed bar widths against the median values, with Davis at 88.9% and Urbana at 22.99% of the common scale.
+
+## 2026-12-15: Built the first Part 2 report
+
+- **Asked:** "Now let's build the first working version of Part 2, focusing on Q1 through Q6."
+- **Agent produced:** Replaced the Part 1 page with a responsive "Beyond the Campus" report for Q1–Q6, split into HTML, CSS and JavaScript. Added data-driven charts and written findings for price medians, mean/median gaps, ranking changes, year-over-year median changes, days on market and property tax burden. Updated the README with the site's calculation rules and data limitations.
+- **Checked or changed:** Independently calculated the results from all 35,442 CSV rows using Python; 35,371 prices meet the inclusive $10,000–$5,000,000 rule. Compared the browser-side findings with the Python results and checked the report, charts, mobile layout and data-load error state in a browser. A screenshot caught an initial chart styling issue that made all bars appear highlighted; the styling was corrected and rechecked. The original five dataset files and GitHub Pages workflow were not changed.

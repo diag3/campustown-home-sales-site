@@ -1,51 +1,29 @@
-# [Your site's title]
+# Beyond the Campus
 
-## Start here (delete this section before you submit)
+Beyond the Campus is a data-driven report on home sales in 18 college towns and 11 campus areas. Its first six questions compare city sale prices, price distributions and rankings, year-over-year median changes, days on market, and property tax burden.
 
-This repository is your starting point for the Home Sales case. It already holds the dataset, its description sheet, project instructions for your AI coding agent, and outlines of the README and agent log that the case asks for.
+## Site files
 
-1. **Turn on GitHub Pages.** In this repository, open **Settings**, then **Pages**. Under "Build and deployment," set **Source** to **GitHub Actions**. GitHub may suggest workflows to add. Skip them: this repository already has one, `.github/workflows/pages.yml`.
-2. **Publish for the first time.** Open the **Actions** tab, choose **Publish site to GitHub Pages** in the sidebar, click **Run workflow**, then click **Run workflow** again to confirm. If the tab already shows a failed run from when you created the repository, that's expected: Pages wasn't turned on yet. When the new run shows a green check, your site is at `https://your-username.github.io/your-repo-name/`. It shows a placeholder page until you replace `index.html`.
+- `index.html`, `styles.css`, and `app.js` make up the static website.
+- The browser loads `data/college_town_home_sales.csv` and calculates every result from the complete dataset.
+- `.github/workflows/pages.yml` publishes the repository root to GitHub Pages as committed; no build step is required.
 
-    From then on, every push to the main branch publishes the site within a few minutes. If the live site doesn't show a change, open the **Actions** tab. A red X means the publish failed, and the run's log says why.
-3. **Open the repository in your AI coding agent.** Its project instructions are in `AGENTS.md`. If your agent reads its instructions from a file with a different name, check its documentation and copy `AGENTS.md` to that name. Add to the instructions as you learn what your agent needs.
-4. **Read `docs/data_description_sheet.md`** before you ask the agent for any analysis.
-5. **Build in small steps,** as the setup guide describes. Add an entry to `AGENT_LOG.md` each time you work with the agent.
-6. **Fill in every section below** before you submit.
+## Publishing
 
-| Path | What it is |
-|---|---|
-| `index.html` | A placeholder page. Replace it with your site. |
-| `data/college_town_home_sales.csv` | The dataset, version 1.0: 35,442 rows. Your site reads this file. |
-| `data/college_town_home_sales.xlsx`, `.sqlite`, `.duckdb`, `.parquet` | The same data in Excel, SQLite, DuckDB and Parquet formats, with identical values |
-| `docs/data_description_sheet.md` | What every column means, and five problems in the data |
-| `AGENTS.md` | Project instructions for your AI coding agent |
-| `AGENT_LOG.md` | Your agent log |
-| `scripts/` | Scripts that make smaller data files for the site |
-| `.github/workflows/pages.yml` | Publishes the site to GitHub Pages each time you push to main. It publishes your files as they are. If you switch to a framework that needs a build step, have your agent update it. |
-
-Don't edit any of the five dataset files. Your site needs only the CSV file. The other formats make it easier to check numbers a second way, for example with a pivot table in Excel or a SQL query on the SQLite file. In SQLite and DuckDB, the table is named `home_sales`.
-
-## What this site is for
-
-_Replace this line with your site's question and audience, or a short description of the site._
-
-## Live site
-
-https://your-username.github.io/your-repo-name/
+Set GitHub Pages to use **GitHub Actions** as its source. The existing "Publish site to GitHub Pages" workflow publishes on pushes to `main` and can also be run manually from the Actions tab.
 
 ## Data notes
 
-_Replace this line. Say which rows you left out and why, and how each figure on the site is defined. "Five things that will bite you" in the description sheet lists the problems to cover._
+Valid sale prices are $10,000 through $5,000,000, inclusive. Q2 uses all rows without price restrictions, and Q3 compares unrestricted mean-price rankings with rankings using valid prices. Each city is identified by its city and state; campus areas use the `university` column.
 
-## Tools we used
+Days on market is `contract_date` minus `list_date`, using only rows with both dates. Year-over-year medians use the year from `sale_date`. Tax burden is calculated as 100 times the sum of eligible annual taxes divided by the sum of the corresponding sale prices; taxes must be greater than zero and strictly less than 10% of sale price. Missing dates are not treated as zero, and sales are never deduplicated by address.
 
-_Replace this line with your AI coding agent or agents, and any libraries and other tools you used._
+The source contains known data-quality limitations, including impossible prices, unreliable `home_type` values, repeated street addresses, missing dates that are not random, and implausible property attributes. Read [the data description sheet](docs/data_description_sheet.md) for definitions and full details. No original dataset file is changed.
+
+## Tools
+
+The site uses plain HTML, CSS and JavaScript with native SVG/DOM chart rendering. DM Sans and Playfair Display are loaded from Google Fonts with system-font fallbacks. There is no framework or charting library.
 
 ## Citation
 
 College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.
-
-## Who did what
-
-_For teams: replace this line with each member's name and what they did. If you worked alone, delete this section._
