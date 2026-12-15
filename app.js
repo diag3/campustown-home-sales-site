@@ -289,6 +289,66 @@ function makeElement(tag, className, text) {
   return element;
 }
 
+function initializeChartTooltips() {
+  const tooltip = makeElement("div", "chart-tooltip");
+  tooltip.id = "chart-tooltip";
+  tooltip.setAttribute("role", "tooltip");
+  tooltip.hidden = true;
+  document.body.append(tooltip);
+  let activeTarget = null;
+
+  function hideTooltip() {
+    tooltip.hidden = true;
+    activeTarget = null;
+  }
+
+  function showTooltip(target, pointerEvent = null) {
+    activeTarget = target;
+    tooltip.textContent = target.dataset.chartTooltip;
+    tooltip.hidden = false;
+    const bounds = target.getBoundingClientRect();
+    const anchorX = pointerEvent && Number.isFinite(pointerEvent.clientX)
+      ? pointerEvent.clientX
+      : bounds.left + bounds.width / 2;
+    const anchorY = pointerEvent && Number.isFinite(pointerEvent.clientY)
+      ? pointerEvent.clientY
+      : bounds.top;
+    const tooltipWidth = tooltip.offsetWidth;
+    const tooltipHeight = tooltip.offsetHeight;
+    const left = Math.max(8, Math.min(anchorX + 12, window.innerWidth - tooltipWidth - 8));
+    const above = anchorY - tooltipHeight - 10;
+    const top = above >= 8
+      ? above
+      : Math.min(anchorY + 12, window.innerHeight - tooltipHeight - 8);
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${Math.max(8, top)}px`;
+  }
+
+  function findTarget(element) {
+    return element instanceof Element ? element.closest("[data-chart-tooltip]") : null;
+  }
+
+  document.addEventListener("pointerover", (event) => {
+    if (event.pointerType !== "mouse") return;
+    const target = findTarget(event.target);
+    if (target) showTooltip(target, event);
+  });
+  document.addEventListener("pointerout", (event) => {
+    const target = findTarget(event.target);
+    if (target && target === activeTarget && !target.contains(event.relatedTarget)) hideTooltip();
+  });
+  document.addEventListener("focusin", (event) => {
+    const target = findTarget(event.target);
+    if (target) showTooltip(target);
+  });
+  document.addEventListener("focusout", (event) => {
+    const target = findTarget(event.target);
+    if (target && target === activeTarget) hideTooltip();
+  });
+  window.addEventListener("scroll", hideTooltip, true);
+  window.addEventListener("resize", hideTooltip);
+}
+
 function appendChartHeading(target, title, subtitle) {
   target.replaceChildren();
   target.append(makeElement("h3", "chart-title", title));
@@ -320,13 +380,14 @@ function makeAxis(container, values, formatValue) {
 }
 
 function renderBars(target, options) {
-  const { title, subtitle, axisTitle, rows, maxValue, series, tickValues, formatAxis } = options;
+  const { title, subtitle, axisTitle, rows, maxValue, series, formatAxis, legendItems = series } = options;
+  const axis = makeNiceAxis(maxValue);
   appendChartHeading(target, title, subtitle);
   target.append(makeElement("p", "axis-title", axisTitle));
-  if (series.length > 1) target.append(makeLegend(series));
+  if (series.length > 1) target.append(makeLegend(legendItems));
 
   const chart = makeElement("div", `bar-chart${series.length > 1 ? " multi-series" : ""}`);
-  makeAxis(chart, tickValues, formatAxis);
+  makeAxis(chart, axis.tickValues, formatAxis);
   const rowList = makeElement("div", "bar-rows");
 
   for (const item of rows) {
@@ -340,14 +401,23 @@ function renderBars(target, options) {
       const line = makeElement("div", "bar-series");
       const track = makeElement("span", "series-track");
       const fill = makeElement("span", `series-fill ${metric.className || ""}`.trim());
-      fill.style.width = `${Math.max(0, Math.min(100, (value / maxValue) * 100))}%`;
+      fill.style.width = `${Math.max(0, Math.min(100, (value / axis.maximum) * 100))}%`;
       fill.setAttribute("aria-hidden", "true");
       track.append(fill);
       line.append(track);
-      line.setAttribute("aria-label", `${metric.label}: ${metric.format(value)}`);
+      const sampleSize = item.count === undefined
+        ? ""
+        : `; n = ${item.count.toLocaleString("en-US")}`;
+      const tooltip = `${item.label}: ${metric.label}: ${metric.format(value)}${sampleSize}`;
+      line.setAttribute("role", "img");
+      line.setAttribute("tabindex", "0");
+      line.setAttribute("aria-label", tooltip);
+      line.dataset.chartTooltip = tooltip;
       plot.append(line);
       const valueLine = makeElement("span", "");
-      valueLine.append(document.createTextNode(`${metric.label}: `));
+      if (series.length > 1) {
+        valueLine.append(document.createTextNode(`${metric.label}: `));
+      }
       valueLine.append(makeElement("strong", "", metric.format(value)));
       values.append(valueLine);
     }
@@ -381,7 +451,7 @@ function renderDivergingChart(target, rows, maxAbs) {
   appendChartHeading(
     target,
     "Median sale-price change by campus area",
-    "2024 to 2025 · valid prices · year assigned from sale date"
+    "2024 to 2025 · valid prices · year assigned from sale date · tied largest increases highlighted in teal"
   );
   target.append(makeElement("p", "axis-title", "Percentage change in median sale price"));
   const chart = makeElement("div", "diverging-chart");
@@ -406,6 +476,11 @@ function renderDivergingChart(target, rows, maxAbs) {
       "observation-count",
       `n = ${item.count2024.toLocaleString("en-US")} / ${item.count2025.toLocaleString("en-US")} (2024 / 2025)`
     ));
+    const tooltip = `${item.name}: ${formatPercent(item.change2024to2025, true)}; 2024 n = ${item.count2024.toLocaleString("en-US")}; 2025 n = ${item.count2025.toLocaleString("en-US")}`;
+    bar.setAttribute("role", "img");
+    bar.setAttribute("tabindex", "0");
+    bar.setAttribute("aria-label", tooltip);
+    bar.dataset.chartTooltip = tooltip;
     row.append(track, value);
     rowList.append(row);
   }
@@ -480,7 +555,7 @@ function renderQ1(cities) {
   const maxValue = Math.ceil(rows[0].valid.median / 250000) * 250000;
   renderBars(document.querySelector("#q1-chart"), {
     title: "Median sale price by city",
-    subtitle: "Sorted highest to lowest · valid prices only · highlighted city is the leader",
+    subtitle: "Sorted highest to lowest · valid prices only · leading city or cities highlighted in teal",
     axisTitle: "Median sale price (USD)",
     rows: rows.map((city) => ({
       label: city.label,
@@ -489,7 +564,6 @@ function renderQ1(cities) {
       highlight: leaderKeys.has(city.key) ? "winner" : ""
     })),
     maxValue,
-    tickValues: [0, maxValue / 4, maxValue / 2, maxValue * 0.75, maxValue],
     formatAxis: formatCompactCurrency,
     series: [{ key: "median", label: "Median", format: formatCurrency }]
   });
@@ -501,6 +575,7 @@ function renderQ2(cities) {
     gapPercent: ((city.all.mean - city.all.median) / city.all.median) * 100
   })).sort((a, b) => b.gapPercent - a.gapPercent || a.label.localeCompare(b.label));
   const leaders = rows.filter((city) => isSameMetric(city.gapPercent, rows[0].gapPercent));
+  const leaderKeys = new Set(leaders.map((city) => city.key));
   const lead = rows[0];
   document.querySelector("#q2-answer").textContent = leaders.length === 1
     ? `${lead.label} has the largest mean-to-median gap: ${formatPercent(lead.gapPercent)}. Its mean is ${formatCurrency(lead.all.mean)} and its median is ${formatCurrency(lead.all.median)} across ${lead.all.count.toLocaleString("en-US")} sales.`
@@ -512,21 +587,26 @@ function renderQ2(cities) {
   const maxValue = Math.ceil(Math.max(...rows.map((city) => city.all.mean)) / 250000) * 250000;
   renderBars(document.querySelector("#q2-chart"), {
     title: "Mean and median sale price by city",
-    subtitle: "Sorted by percentage gap, largest first · all rows, with no price restrictions",
+    subtitle: "Sorted by percentage gap, largest first · all rows · leading cities highlighted in teal",
     axisTitle: "Sale price (USD)",
-    rows: rows.map((city, index) => ({
+    rows: rows.map((city) => ({
       label: city.label,
       mean: city.all.mean,
       median: city.all.median,
       count: city.all.count,
-      highlight: index === 0 ? "highlight" : ""
+      highlight: leaderKeys.has(city.key) ? "highlight" : ""
     })),
     maxValue,
-    tickValues: [0, maxValue / 4, maxValue / 2, maxValue * 0.75, maxValue],
     formatAxis: formatCompactCurrency,
     series: [
       { key: "mean", label: "Mean", format: formatCurrency },
       { key: "median", label: "Median", className: "median", format: formatCurrency }
+    ],
+    legendItems: [
+      { label: "Mean", className: "" },
+      { label: "Median", className: "median" },
+      { label: "Winning city: mean", className: "winner-mean" },
+      { label: "Winning city: median", className: "winner-median" }
     ]
   });
 }
@@ -561,9 +641,9 @@ function renderQ4(campuses) {
     `The largest increase is ${increaseText}. ${decreases.length ? `Median prices decreased in ${decreaseText}.` : "No campus area recorded a decrease."}`;
 
   const maxAbs = Math.max(5, Math.ceil(Math.max(...rows.map((campus) => Math.abs(campus.change2024to2025))) / 5) * 5);
-  renderDivergingChart(document.querySelector("#q4-chart"), rows.map((campus, index) => ({
+  renderDivergingChart(document.querySelector("#q4-chart"), rows.map((campus) => ({
     ...campus,
-    highlight: index === 0 ? "highlight" : ""
+    highlight: isSameMetric(campus.change2024to2025, largest.change2024to2025) ? "highlight" : ""
   })), maxAbs);
   document.querySelector("#q4-chart").append(makeElement(
     "p",
@@ -584,7 +664,7 @@ function renderQ5(campuses) {
   const maxValue = Math.ceil(rows[rows.length - 1].daysMedian / 5) * 5;
   renderBars(document.querySelector("#q5-chart"), {
     title: "Median days on market by campus area",
-    subtitle: "Sorted fastest to slowest · valid prices · rows with both list and contract dates",
+    subtitle: "Sorted fastest to slowest · valid prices · fastest and slowest campuses highlighted in teal",
     axisTitle: "Median days from listing to contract",
     rows: rows.map((campus) => ({
       label: campus.name,
@@ -595,7 +675,6 @@ function renderQ5(campuses) {
         : isSameMetric(campus.daysMedian, rows[0].daysMedian) ? "fastest" : ""
     })),
     maxValue,
-    tickValues: [0, maxValue / 4, maxValue / 2, maxValue * 0.75, maxValue],
     formatAxis: (value) => `${formatDecimal(value)}d`,
     series: [{ key: "median", label: "Median", format: (value) => `${formatDecimal(value)} days` }]
   });
@@ -619,7 +698,7 @@ function renderQ6(campuses) {
   const maxValue = Math.ceil(highestValue / 0.5) * 0.5;
   renderBars(document.querySelector("#q6-chart"), {
     title: "Tax burden by campus area",
-    subtitle: "Sorted highest to lowest · ratio of eligible tax total to eligible sale-price total",
+    subtitle: "Sorted highest to lowest · highest and lowest campuses highlighted in teal",
     axisTitle: "Annual tax total ÷ sale-price total (%)",
     rows: rows.map((campus) => ({
       label: campus.name,
@@ -630,7 +709,6 @@ function renderQ6(campuses) {
         : isSameMetric(campus.taxBurden, lowestValue) ? "lowest" : ""
     })),
     maxValue,
-    tickValues: [0, maxValue / 4, maxValue / 2, maxValue * 0.75, maxValue],
     formatAxis: (value) => `${formatDecimal(value)}%`,
     series: [{ key: "burden", label: "Burden", format: formatPercent }]
   });
@@ -653,15 +731,11 @@ function renderQ7Chart(target, bedroomCount, rows, noDataCities, winners, hasAny
   const maxValue = highestMedian > 0
     ? Math.ceil(highestMedian / 250000) * 250000
     : 0;
-  const axisMaximum = maxValue || 1;
-  const tickValues = maxValue
-    ? [0, maxValue / 4, maxValue / 2, maxValue * 0.75, maxValue]
-    : [0];
 
   renderBars(target, {
     title: `Median sale price for exactly ${bedroomCount} ${bedroomCount === 1 ? "bedroom" : "bedrooms"}`,
     subtitle: hasAnySales
-      ? "Sorted lowest to highest · valid prices only · lowest median highlighted"
+      ? "Sorted lowest to highest · valid prices only · all lowest-median cities highlighted in teal"
       : "No qualifying sales for this bedroom count",
     axisTitle: "Median sale price (USD)",
     rows: rows.map((city) => ({
@@ -670,8 +744,7 @@ function renderQ7Chart(target, bedroomCount, rows, noDataCities, winners, hasAny
       count: city.count,
       highlight: winners.has(city.key) ? "winner" : ""
     })),
-    maxValue: axisMaximum,
-    tickValues,
+    maxValue,
     formatAxis: formatCompactCurrency,
     series: [{ key: "median", label: "Median", format: formatCurrency }]
   });
@@ -1005,6 +1078,19 @@ function niceAxisStep(maximum, intervalCount = 5) {
   return niceFraction * magnitude;
 }
 
+function makeNiceAxis(maximum) {
+  if (maximum <= 0) return { maximum: 1, tickValues: [0] };
+  const step = niceAxisStep(maximum);
+  const axisMaximum = Math.ceil(maximum / step) * step;
+  const tickCount = Math.round(axisMaximum / step);
+  return {
+    maximum: axisMaximum,
+    tickValues: Array.from({ length: tickCount + 1 }, (_, index) => {
+      return Number((index * step).toPrecision(12));
+    })
+  };
+}
+
 function renderQ8Scatter(target, result, minimum, maximum) {
   appendChartHeading(
     target,
@@ -1069,14 +1155,14 @@ function renderQ8Scatter(target, result, minimum, maximum) {
   const svg = svgElement("svg", {
     class: "q8-scatter",
     viewBox: `0 0 ${width} ${height}`,
-    role: "img",
+    role: "group",
     "aria-labelledby": "q8-svg-title q8-svg-description"
   });
   svg.append(svgElement("title", { id: "q8-svg-title" }, "Median days on market compared with qualifying sales by city"));
   svg.append(svgElement(
     "desc",
     { id: "q8-svg-description" },
-    "Each city with qualifying sales is one equally sized point. Horizontal position is median days on market and vertical position is the number of sales. Gold points and labels identify all cities tied for the shortest median."
+    "Each city with qualifying sales is one equally sized point. Horizontal position is median days on market and vertical position is the number of sales. Teal points and labels identify all cities tied for the shortest median."
   ));
 
   const xTickCount = Math.round((xMaximum - xMinimum) / xStep);
@@ -1150,18 +1236,17 @@ function renderQ8Scatter(target, result, minimum, maximum) {
     const x = xFor(city.median);
     const y = yFor(city.count);
     const isWinner = result.winners.has(city.key);
+    const tooltip = `${city.label}: Median days on market ${formatDecimal(city.median)}; ${city.count.toLocaleString("en-US")} qualifying sales`;
     const point = svgElement("circle", {
       cx: x,
       cy: y,
       r: 5,
       class: `q8-scatter-point${isWinner ? " winner" : ""}`,
-      "aria-label": `${city.label}: median ${formatDecimal(city.median)} days on market; ${city.count.toLocaleString("en-US")} qualifying sales`
+      role: "img",
+      "aria-label": tooltip,
+      "data-chart-tooltip": tooltip,
+      tabindex: 0
     });
-    point.append(svgElement(
-      "title",
-      {},
-      `${city.label}\nMedian days on market: ${formatDecimal(city.median)}\nQualifying sales: ${city.count.toLocaleString("en-US")}`
-    ));
     svg.append(point);
 
     if (isWinner) {
@@ -1431,7 +1516,7 @@ function renderQ9Chart(target, city, year, result) {
   const svg = svgElement("svg", {
     class: "q9-chart-svg",
     viewBox: `0 0 ${width} ${height}`,
-    role: "img",
+    role: "group",
     "aria-labelledby": "q9-svg-title q9-svg-description"
   });
   svg.append(svgElement(
@@ -1442,7 +1527,7 @@ function renderQ9Chart(target, city, year, result) {
   svg.append(svgElement(
     "desc",
     { id: "q9-svg-description" },
-    `A line chart shows sales for January through December. Each point has an exact monthly sales count. Gold points mark every month tied for the highest count.`
+    `A line chart shows sales for January through December. Each point has an exact monthly sales count. Teal points mark every month tied for the highest count.`
   ));
 
   const tickCount = Math.round(yMaximum / yStep);
@@ -1490,17 +1575,17 @@ function renderQ9Chart(target, city, year, result) {
     const x = xFor(index);
     const y = yFor(count);
     const isPeak = result.peakMonths.includes(index);
+    const tooltip = `${MONTH_NAMES[index]} ${year}: ${count.toLocaleString("en-US")} sales`;
     const point = svgElement("circle", {
       cx: x,
       cy: y,
       r: isPeak ? 5 : 3.5,
-      class: `q9-point${isPeak ? " peak" : ""}`
+      class: `q9-point${isPeak ? " peak" : ""}`,
+      role: "img",
+      "aria-label": tooltip,
+      "data-chart-tooltip": tooltip,
+      tabindex: 0
     });
-    point.append(svgElement(
-      "title",
-      {},
-      `${MONTH_NAMES[index]} ${year}: ${count.toLocaleString("en-US")} sales`
-    ));
     svg.append(point);
 
     if (isPeak) {
@@ -1516,9 +1601,11 @@ function renderQ9Chart(target, city, year, result) {
       x,
       y: plotBottom + 18,
       "text-anchor": "middle",
-      class: "q9-month"
+      class: "q9-month",
+      "aria-label": MONTH_NAMES[index],
+      "data-chart-tooltip": MONTH_NAMES[index],
+      tabindex: 0
     }, MONTH_NAMES[index].slice(0, 3));
-    monthLabel.append(svgElement("title", {}, MONTH_NAMES[index]));
     svg.append(monthLabel);
   }
 
@@ -1806,17 +1893,15 @@ function renderQ10Chart(target, campus, budget, minimumBedrooms, result) {
   }, `Median ${formatDecimal(result.medianDistance)} mi`));
 
   for (const point of result.distribution) {
+    const tooltip = `${formatDecimal(point.distance)} miles · ${point.cumulativeCount.toLocaleString("en-US")} of ${result.distanceCount.toLocaleString("en-US")} sales · ${formatDecimal(point.percentage)}% cumulative`;
     const circle = svgElement("circle", {
       cx: xFor(point.distance),
       cy: yFor(point.percentage),
       r: 2.6,
-      class: "q10-point"
+      class: "q10-point",
+      "aria-label": tooltip,
+      "data-chart-tooltip": tooltip
     });
-    circle.append(svgElement(
-      "title",
-      {},
-      `${formatDecimal(point.distance)} miles · ${point.cumulativeCount.toLocaleString("en-US")} of ${result.distanceCount.toLocaleString("en-US")} sales · ${formatDecimal(point.percentage)}% cumulative`
-    ));
     svg.append(circle);
   }
 
@@ -2172,7 +2257,7 @@ function renderMarketExplorerChart(target, summaries) {
   const maxValue = Math.max(...chartRows.map((summary) => summary.medianSalePrice));
   renderBars(target, {
     title: "Median sale price by campus area",
-    subtitle: "Hover or focus a bar to see its sales count.",
+    subtitle: "Hover or focus a bar to see its median and sales count.",
     axisTitle: "Median sale price (USD)",
     rows: chartRows.map((summary) => ({
       label: summary.name,
@@ -2185,13 +2270,7 @@ function renderMarketExplorerChart(target, summaries) {
       label: "Median sale price",
       format: formatCurrency
     }],
-    tickValues: [0, maxValue / 4, maxValue / 2, (maxValue * 3) / 4, maxValue],
     formatAxis: formatCompactCurrency
-  });
-
-  target.querySelectorAll(".bar-row").forEach((bar, index) => {
-    const summary = chartRows[index];
-    bar.title = `${summary.name}: ${summary.sales.toLocaleString("en-US")} sales; median sale price ${formatCurrency(summary.medianSalePrice)}.`;
   });
 }
 
@@ -2685,7 +2764,6 @@ function initializeMarketExplorer(rows) {
         element.dataset.campus = name;
         element.setAttribute("role", "button");
         element.setAttribute("aria-label", label);
-        element.setAttribute("title", label);
       }
     }
     if (filterState.campusArea === null) {
@@ -3012,4 +3090,5 @@ async function loadReport() {
 }
 
 initializeThemeToggle();
+initializeChartTooltips();
 loadReport();
