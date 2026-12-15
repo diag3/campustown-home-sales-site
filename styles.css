@@ -1,91 +1,91 @@
 :root {
   color-scheme: light;
-  --forest: #203d32;
-  --forest-deep: #162d25;
-  --forest-soft: #e8eee8;
-  --cream: #f7f5ee;
-  --paper: #fffefa;
-  --gold: #b28a42;
-  --gold-soft: #f2ead8;
-  --ink: #26332d;
-  --muted: #6d776f;
-  --line: #dedfd6;
-  --negative: #a45e4e;
-  --negative-bg: #f5e9e5;
-  --negative-text: #713e33;
-  --field-border: #cfd4ca;
-  --form-border: #aeb8ac;
-  --focus-ring: #d5bd85;
-  --range-track: #d7dcd4;
-  --q8-range-track: #e3e5dc;
-  --chart-track: #e9e8df;
-  --chart-median: #8b9b86;
-  --chart-fastest: #66836f;
-  --chart-highlight-text: #7d5a1a;
-  --chart-highlight-bg: #faf6eb;
-  --chart-subtle-bg: #efeee5;
-  --chart-header-bg: #f0efe8;
-  --chart-grid: #e5e7df;
-  --chart-axis: #9da69c;
-  --chart-point: #75877a;
-  --chart-sort: #8b958c;
-  --table-sort: #8d978e;
-  --slope-line: #c9cec5;
-  --prose: #505a53;
-  --map-background: #e8eee8;
-  --map-marker-fill: #75877a;
-  --map-marker-stroke: #465f50;
-  --map-marker-selected-fill: #b28a42;
-  --map-marker-selected-stroke: #806329;
+  --forest: #A32D60;
+  --forest-deep: #51283D;
+  --forest-soft: #F7EAF0;
+  --cream: #FCF5F7;
+  --paper: #FFFFFF;
+  --gold: #A32D60;
+  --gold-soft: #F7EAF0;
+  --ink: #51283D;
+  --muted: #79616D;
+  --line: #E8D5DE;
+  --negative: #963B52;
+  --negative-bg: #F5E5EB;
+  --negative-text: #68283F;
+  --field-border: #C6A7B5;
+  --form-border: #A88495;
+  --focus-ring: #A32D60;
+  --range-track: #E8D5DE;
+  --q8-range-track: #E8D5DE;
+  --chart-track: #F1E5EB;
+  --chart-median: #C58A9E;
+  --chart-fastest: #A32D60;
+  --chart-highlight-text: #702142;
+  --chart-highlight-bg: #F7EAF0;
+  --chart-subtle-bg: #FBF3F6;
+  --chart-header-bg: #F8EEF2;
+  --chart-grid: #E8D5DE;
+  --chart-axis: #79616D;
+  --chart-point: #C58A9E;
+  --chart-sort: #79616D;
+  --table-sort: #79616D;
+  --slope-line: #CBAEBB;
+  --prose: #79616D;
+  --map-background: #FCF5F7;
+  --map-marker-fill: #C58A9E;
+  --map-marker-stroke: #51283D;
+  --map-marker-selected-fill: #A32D60;
+  --map-marker-selected-stroke: #702142;
   --map-tile-filter: none;
-  --map-shadow: 0 2px 8px rgb(23 43 34 / 16%);
-  --methods-background: #efeee5;
+  --map-shadow: 0 1px 3px rgb(81 40 61 / 14%);
+  --methods-background: #F8EEF2;
   --sans: "DM Sans", "Segoe UI", sans-serif;
-  --serif: "Playfair Display", Georgia, serif;
+  --serif: "Bodoni Moda", "Bodoni 72", Didot, Georgia, serif;
 }
 
 html[data-theme="dark"] {
   color-scheme: dark;
-  --forest: #9fbea5;
-  --forest-deep: #e7eee8;
-  --forest-soft: #2b3930;
-  --cream: #171d19;
-  --paper: #222a25;
-  --gold: #e4bf70;
-  --gold-soft: #3a3324;
-  --ink: #e5ebe6;
-  --muted: #b1bdb4;
-  --line: #465249;
-  --negative: #ffad9e;
-  --negative-bg: #422b27;
-  --negative-text: #ffd8cf;
-  --field-border: #536157;
-  --form-border: #5a685e;
-  --focus-ring: #e4bf70;
-  --range-track: #435047;
-  --q8-range-track: #435047;
-  --chart-track: #343f37;
-  --chart-median: #9fb69f;
-  --chart-fastest: #8fb59a;
-  --chart-highlight-text: #efd384;
-  --chart-highlight-bg: #393222;
-  --chart-subtle-bg: #28312a;
-  --chart-header-bg: #303a33;
-  --chart-grid: #46534a;
-  --chart-axis: #a5b1a8;
-  --chart-point: #9ab39e;
-  --chart-sort: #aab6ad;
-  --table-sort: #aab6ad;
-  --slope-line: #657168;
-  --prose: #c3cdc5;
-  --map-background: #242d27;
-  --map-marker-fill: #8da894;
-  --map-marker-stroke: #d1e0d5;
-  --map-marker-selected-fill: #e4bf70;
-  --map-marker-selected-stroke: #ffe2a2;
+  --forest: #F0A5BF;
+  --forest-deep: #FAEFF4;
+  --forest-soft: #45313F;
+  --cream: #21151F;
+  --paper: #322331;
+  --gold: #F0A5BF;
+  --gold-soft: #493341;
+  --ink: #FAEFF4;
+  --muted: #CDB4C4;
+  --line: #553748;
+  --negative: #FFB5C4;
+  --negative-bg: #4A2D3C;
+  --negative-text: #FFE7EC;
+  --field-border: #765568;
+  --form-border: #8D7181;
+  --focus-ring: #F0A5BF;
+  --range-track: #553748;
+  --q8-range-track: #553748;
+  --chart-track: #493441;
+  --chart-median: #B77E98;
+  --chart-fastest: #F0A5BF;
+  --chart-highlight-text: #FAEFF4;
+  --chart-highlight-bg: #493341;
+  --chart-subtle-bg: #3B2B38;
+  --chart-header-bg: #402E3B;
+  --chart-grid: #553748;
+  --chart-axis: #CDB4C4;
+  --chart-point: #B77E98;
+  --chart-sort: #CDB4C4;
+  --table-sort: #CDB4C4;
+  --slope-line: #765568;
+  --prose: #CDB4C4;
+  --map-background: #322331;
+  --map-marker-fill: #B77E98;
+  --map-marker-stroke: #FAEFF4;
+  --map-marker-selected-fill: #F0A5BF;
+  --map-marker-selected-stroke: #21151F;
   --map-tile-filter: brightness(0.62) invert(1) hue-rotate(180deg) saturate(0.7) brightness(0.9);
-  --map-shadow: 0 2px 8px rgb(0 0 0 / 40%);
-  --methods-background: #222a25;
+  --map-shadow: 0 1px 3px rgb(0 0 0 / 28%);
+  --methods-background: #322331;
 }
 
 * { box-sizing: border-box; }
@@ -97,6 +97,7 @@ body {
   color: var(--ink);
   background: var(--cream);
   font-family: var(--sans);
+  font-variant-numeric: tabular-nums;
   line-height: 1.6;
 }
 
@@ -224,13 +225,15 @@ main {
 
 h1, h2, h3, p { margin-top: 0; }
 
+h2, h3 { font-family: var(--serif); }
+
 h1 {
   margin-bottom: 1rem;
   color: var(--forest-deep);
   font-family: var(--serif);
   font-size: clamp(3.2rem, 9vw, 6.8rem);
   font-weight: 600;
-  letter-spacing: -0.065em;
+  letter-spacing: -0.035em;
   line-height: 0.98;
 }
 
@@ -565,6 +568,7 @@ h1 em { color: var(--gold); font-weight: 600; }
 .market-metric-card h3 {
   margin: 0 0 0.35rem;
   color: var(--muted);
+  font-family: var(--sans);
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -942,8 +946,9 @@ h1 em { color: var(--gold); font-weight: 600; }
 .chart-title {
   margin: 0 0 0.2rem;
   color: var(--forest-deep);
-  font-size: 1rem;
-  font-weight: 700;
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  font-weight: 600;
 }
 
 .chart-subtitle {
