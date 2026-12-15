@@ -25,11 +25,11 @@
     <section class="hero" aria-labelledby="page-title">
       <p class="eyebrow">A data report on place, price &amp; property</p>
       <h1 id="page-title">The College Town <em>Index</em></h1>
-      <p class="hero-copy">What do home sales reveal about the housing markets around America's college towns? Eight questions, answered with recorded sales data.</p>
+      <p class="hero-copy">What do home sales reveal about the housing markets around America's college towns? Nine questions, answered with recorded sales data.</p>
       <div class="report-meta" aria-label="Report scope">
         <span><strong>18</strong> cities</span>
         <span><strong>11</strong> campus areas</span>
-        <span><strong>Q1–Q6</strong> fixed · <strong>Q7–Q8</strong> interactive</span>
+        <span><strong>Q1–Q6</strong> fixed · <strong>Q7–Q9</strong> interactive</span>
       </div>
     </section>
 
@@ -42,7 +42,7 @@
     <div id="report" hidden>
       <div class="scope-note">
         <span class="scope-icon" aria-hidden="true">i</span>
-        <p>Q1–Q6 always use the complete dataset. Q7 and Q8 controls update only their own sections; neither changes the other answers.</p>
+        <p>Q1–Q6 always use the complete dataset. Q7, Q8 and Q9 selections update only their own sections; they do not affect one another.</p>
       </div>
 
       <section class="report-section" id="q1" aria-labelledby="q1-title">
@@ -221,6 +221,27 @@
         </div>
       </section>
 
+      <section class="report-section" id="q9" aria-labelledby="q9-title">
+        <div class="section-heading">
+          <span class="question-number">Q9</span>
+          <div>
+            <p class="section-kicker">Monthly sales activity</p>
+            <h2 id="q9-title">How many sales were recorded in each month?</h2>
+          </div>
+        </div>
+        <p class="answer" id="q9-answer" aria-live="polite"></p>
+        <div class="q9-controls">
+          <label for="q9-city">City
+            <select id="q9-city" aria-describedby="q9-help"></select>
+          </label>
+          <label for="q9-year">Sale year
+            <select id="q9-year" aria-describedby="q9-help"></select>
+          </label>
+          <p class="control-note" id="q9-help">Counts include every row with a valid sale date; no sale-price restriction is applied.</p>
+        </div>
+        <div class="chart-panel" id="q9-chart"></div>
+      </section>
+
       <aside class="methods" aria-labelledby="methods-title">
         <p class="section-kicker">Reading the data</p>
         <h2 id="methods-title">Definitions &amp; limits</h2>
@@ -232,6 +253,7 @@
           <li><strong>Tax burden:</strong> 100 × eligible annual tax total ÷ eligible sale-price total; each included tax is greater than zero and less than 10% of its sale price. This is a ratio of sums, not an average of individual ratios.</li>
           <li><strong>Q7 bedroom count:</strong> An exact match on the reported bedroom count; blank values are excluded, not treated as zero. Q7 does not change the fixed Q1–Q6 results.</li>
           <li><strong>Q8 days on market:</strong> Contract date minus list date, with both dates required and zero-day sales included. The selected price endpoints are inclusive within the valid-price rule. Each city’s median and count use every qualifying dated sale; Q8 controls do not change Q1–Q7.</li>
+          <li><strong>Q9 monthly sales:</strong> Count every row with a valid <code>sale_date</code> for the selected city and year, without a sale-price restriction or street-address deduplication. Months with no sales remain visible as zero.</li>
           <li>Sales are never deduplicated by street address. The dataset's <code>listing_id</code> identifies each row; <code>home_type</code> is not used to define property groups.</li>
         </ul>
       </aside>
@@ -240,7 +262,7 @@
     <footer class="site-footer">
       <p>Source: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
       <p>Figures are calculated in the browser from the complete CSV dataset. <a href="docs/data_description_sheet.md">Read the data description and quality notes</a>.</p>
-      <span class="footer-mark">THE COLLEGE TOWN INDEX <span aria-hidden="true">·</span> Q1–Q8</span>
+      <span class="footer-mark">THE COLLEGE TOWN INDEX <span aria-hidden="true">·</span> Q1–Q9</span>
     </footer>
   </main>
 </body>

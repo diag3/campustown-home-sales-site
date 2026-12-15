@@ -122,3 +122,86 @@ Copy this outline for each entry:
   ```
 - **Agent produced:** Independently recalculated Q8 medians and dated-sale counts from the original CSV for all 18 city/state pairs at the default range. The JavaScript table and written answer agree with all 18 Python results, including the Champaign–Madison tie and Pittsboro's N/A/zero row. Also corrected a CSS text-transform rule that had displayed the requested Q8 explanation in uppercase.
 - **Checked or changed:** The Python and browser results match for all 18 cities, including Champaign (6.0, 1,051), Madison (6.0, 2,863), Savoy (8.5, 174), Newberry (90.5, 120) and Pittsboro (N/A, 0). Browser checks confirmed 17 plotted cities and both gold winners, the written tie answer, all 18 sortable table rows, sorting by sales, editable inputs synchronized with sliders, slider changes updating results and winner highlighting, and restoration of the default range. At 375px and 390px, the chart/table fit without horizontal overflow and all three table columns remain visible; the corrected explanation is sentence case. Q1–Q7 output was unchanged. All five tracked original dataset files have no working-tree diff from HEAD. No Q9 or Q10 code was added.
+
+## 2026-12-15: Added interactive monthly sales analysis for Q9
+
+- **Asked:**
+  ```text
+  Implement Q9 only for The College Town Index. Preserve all existing Q1–Q8 functionality.
+
+  **Q9: For a selected city and year, how many sales were recorded in each month? Use all rows with a sale date. Identify the month with the most sales.**
+
+  **Calculation requirements**
+
+  - Use all rows with a valid `sale_date`.
+  - Do not apply the $10,000–$5,000,000 sale-price restriction to Q9. The assignment explicitly exempts Q9 from this rule.
+  - Identify cities using city and state together.
+  - Extract the year and month from `sale_date`.
+  - Count sales for each month for the selected city and year.
+  - Include all 12 months in chronological order, even when a month has zero sales.
+  - Identify the month with the highest sales count and report all ties.
+  - Handle selections with no recorded sales appropriately.
+  - Do not deduplicate sales by street address.
+
+  **Interactive controls**
+
+  - Provide a city dropdown containing all 18 cities.
+  - Provide a year dropdown dynamically populated from all valid sale dates in the original dataset.
+  - Use Champaign, IL and 2025 as the default selections.
+  - Update the written answer and chart whenever either selection changes.
+
+  **Chart and presentation**
+
+  - Use a line chart with January through December on the horizontal axis and number of sales on the vertical axis.
+  - Use the existing muted green color for the line.
+  - Include visible data points for each month.
+  - Highlight the peak month or months in gold.
+  - Label the peak sales count directly on the chart.
+  - Provide tooltips showing each month's exact sales count.
+  - Use subtle gridlines and readable axis labels.
+  - Ensure all 12 months remain accessible on mobile without horizontal scrolling.
+  - Keep the explanation concise and consistent with the existing website.
+
+  **Verification**
+
+  - Independently verify the monthly counts using Python or SQL for at least four different city-year combinations.
+  - Test months with zero sales, tied peak months and selections with no sales.
+  - Confirm that sales outside the standard price restriction are still counted.
+  - Confirm that changing Q9's controls does not affect Q1–Q8.
+  - Document implementation and verification in `AGENT_LOG.md`.
+  Do not modify the original datasets, implement Q10, or commit and push until I have reviewed the results.
+  ```
+- **Agent produced:** Added a Q9 section with dynamically populated city and sale-year dropdowns, defaulting to Champaign, IL and 2025. It counts every row with a valid sale date without filtering sale price or deduplicating addresses, and renders all 12 months in a responsive SVG line chart with exact-count tooltips, gold peak points/labels and a no-sales state. Updated the site scope, methodology and README to include Q9.
+- **Checked or changed:** Independently counted all valid-date rows in Python (35,436 rows; years 2023–2026) and compared all 12 JavaScript monthly counts against Python for five city-year selections; every month matched:
+  - Champaign, IL, 2025: 717 sales; June peak, 86.
+  - Madison, WI, 2025: 1,769 sales; May peak, 194.
+  - Carrboro, NC, 2024: 56 sales; March and May tied at 7.
+  - Ann Arbor, MI, 2024: 909 sales; August peak, 109. This count includes two out-of-range prices ($3,800 and $7,200,000).
+  - Pittsboro, NC, 2025: 31 sales; March has zero; February, April, September and December tie at 4.
+  Browser checks verified 18 city options, four dynamically populated year options, the default selection, all 12 point tooltips, tied peak highlighting, and a temporary no-sales year selection with a friendly answer and 12 zero points. At 375px, 390px, 768px and 1440px the chart and all month labels fit without horizontal overflow. Q1–Q8 answer text remained unchanged, and the fresh browser run reported no page errors. The five original dataset files have no diff from HEAD. `git diff --check` passed; Q10 was not implemented, and no commit or push was made.
+
+## 2026-12-15: Recorded independent Q9 verification
+
+- **Asked:**
+  ```text
+  I independently verified Q9 using Python directly on the original CSV.
+
+  For Champaign, IL in 2025, the verified monthly sales counts from January through December are:
+
+  32, 45, 47, 54, 74, 86, 76, 77, 61, 70, 46, 49.
+
+  Total sales: 717.
+  Peak month: June, with 86 sales.
+
+  Confirm that all 12 JavaScript values match these independent results and document the verification in AGENT_LOG.md.
+
+  The line chart and overall Q9 presentation have been reviewed and approved. No further design changes are needed at this stage.
+
+  Confirm that the original datasets remain unchanged.
+
+  Commit with the message "Add interactive monthly sales activity analysis for Q9" and push to main.
+
+  Confirm that the GitHub Pages deployment succeeds. Do not implement Q10 yet.
+  ```
+- **Agent produced:** Compared the browser-rendered Q9 monthly series for the default Champaign, IL / 2025 selection against the independent Python values; all 12 values match. Recorded the complete verified sequence, total, and peak below.
+- **Checked or changed:** JavaScript values, January–December: 32, 45, 47, 54, 74, 86, 76, 77, 61, 70, 46, 49; total 717; June peak 86. The browser's written answer also reports the same total and peak. Confirmed no original dataset file differs from HEAD. No Q10 was implemented.

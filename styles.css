@@ -476,6 +476,39 @@ h1 em { color: var(--gold); font-weight: 600; }
   outline-offset: 2px;
 }
 
+.q9-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem 1rem;
+  margin: 1.3rem 0 0 4.5rem;
+}
+
+.q9-controls label {
+  display: grid;
+  gap: 0.4rem;
+  color: var(--forest-deep);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.q9-controls select {
+  width: 100%;
+  min-height: 2.8rem;
+  padding: 0.55rem 2rem 0.55rem 0.75rem;
+  border: 1px solid #aeb8ac;
+  border-radius: 0.2rem;
+  color: var(--forest-deep);
+  background: var(--paper);
+  font: inherit;
+}
+
+.q9-controls select:focus-visible {
+  outline: 3px solid #d5bd85;
+  outline-offset: 2px;
+}
+
+.q9-controls .control-note { grid-column: 1 / -1; }
+
 .control-note {
   grid-column: 1 / -1;
   margin: 0;
@@ -773,6 +806,30 @@ h1 em { color: var(--gold); font-weight: 600; }
   font-size: 0.72rem;
 }
 
+.q9-chart-svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+
+.q9-grid { stroke: #e5e7df; stroke-width: 1; }
+.q9-axis { stroke: #9da69c; stroke-width: 1.1; }
+.q9-tick,
+.q9-month { fill: var(--muted); font-size: 11px; }
+.q9-axis-label { fill: var(--forest-deep); font-size: 11px; font-weight: 700; }
+.q9-line {
+  fill: none;
+  stroke: #75877a;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+.q9-point { fill: #75877a; stroke: var(--paper); stroke-width: 1.5; }
+.q9-point.peak { fill: var(--gold); stroke: #7d5a1a; stroke-width: 1.5; }
+.q9-peak-label { fill: #7d5a1a; font-size: 11px; font-weight: 700; }
+.q9-empty-note { margin: 0.6rem 0 0.9rem; color: var(--muted); font-size: 0.85rem; }
+
 .methods h2 { margin-bottom: 0.75rem; font-size: 1.5rem; }
 .methods ul { margin: 0; padding-left: 1.2rem; }
 .methods li { margin: 0.55rem 0; color: #505a53; font-size: 0.84rem; }
@@ -821,6 +878,7 @@ code { font-size: 0.88em; }
     margin-left: 3.35rem;
   }
   .q7-controls select { width: 100%; }
+  .q9-controls { margin-left: 3.35rem; }
   .q8-controls {
     margin-left: 3.35rem;
     padding: 1rem;
@@ -837,9 +895,11 @@ code { font-size: 0.88em; }
   .chart-panel,
   .methods,
   .q7-controls,
+  .q9-controls,
   .q8-controls,
   .q8-table-panel { margin-left: 0; }
   .chart-panel { padding-inline: 0.7rem; }
+  .q9-controls { grid-template-columns: minmax(0, 1fr); }
   .chart-panel#q8-chart { padding-inline: 0.55rem; }
   .q8-table-panel h3 { padding-inline: 0.65rem; }
   .q8-table th,
