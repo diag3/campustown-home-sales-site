@@ -25,11 +25,11 @@
     <section class="hero" aria-labelledby="page-title">
       <p class="eyebrow">A data report on place, price &amp; property</p>
       <h1 id="page-title">The College Town <em>Index</em></h1>
-      <p class="hero-copy">What do home sales reveal about the housing markets around America's college towns? Seven questions, answered with recorded sales data.</p>
+      <p class="hero-copy">What do home sales reveal about the housing markets around America's college towns? Eight questions, answered with recorded sales data.</p>
       <div class="report-meta" aria-label="Report scope">
         <span><strong>18</strong> cities</span>
         <span><strong>11</strong> campus areas</span>
-        <span><strong>Q1–Q6</strong> fixed · <strong>Q7</strong> interactive</span>
+        <span><strong>Q1–Q6</strong> fixed · <strong>Q7–Q8</strong> interactive</span>
       </div>
     </section>
 
@@ -42,7 +42,7 @@
     <div id="report" hidden>
       <div class="scope-note">
         <span class="scope-icon" aria-hidden="true">i</span>
-        <p>These six answers always use the complete dataset. Each question applies its stated rules independently; the charts are not affected by interactive filters.</p>
+        <p>Q1–Q6 always use the complete dataset. Q7 and Q8 controls update only their own sections; neither changes the other answers.</p>
       </div>
 
       <section class="report-section" id="q1" aria-labelledby="q1-title">
@@ -135,6 +135,92 @@
         <div class="chart-panel" id="q7-chart"></div>
       </section>
 
+      <section class="report-section" id="q8" aria-labelledby="q8-title">
+        <div class="section-heading">
+          <span class="question-number">Q8</span>
+          <div>
+            <p class="section-kicker">Time to contract by price</p>
+            <h2 id="q8-title">Which city has the shortest median days on market in a selected price range?</h2>
+          </div>
+        </div>
+        <p class="answer" id="q8-answer" aria-live="polite"></p>
+        <div class="q8-controls">
+          <div class="q8-price-fields">
+            <div class="q8-price-field">
+              <label for="q8-min-price">Minimum sale price</label>
+              <div class="q8-currency-input">
+                <span aria-hidden="true">$</span>
+                <input id="q8-min-price" type="number" step="any" inputmode="decimal" value="200000" aria-describedby="q8-price-help">
+              </div>
+            </div>
+            <div class="q8-price-field">
+              <label for="q8-max-price">Maximum sale price</label>
+              <div class="q8-currency-input">
+                <span aria-hidden="true">$</span>
+                <input id="q8-max-price" type="number" step="any" inputmode="decimal" value="500000" aria-describedby="q8-price-help">
+              </div>
+            </div>
+          </div>
+          <div class="q8-slider-control">
+            <div class="q8-slider-heading">
+              <span id="q8-slider-label">Adjust price range</span>
+              <output id="q8-slider-summary" for="q8-min-slider q8-max-slider"></output>
+            </div>
+            <div class="q8-dual-slider" role="group" aria-labelledby="q8-slider-label">
+              <span class="q8-slider-track" aria-hidden="true"></span>
+              <span class="q8-slider-selection" aria-hidden="true"></span>
+              <input id="q8-min-slider" type="range" min="10000" max="5000000" step="5000" value="200000" aria-label="Minimum sale price slider">
+              <input id="q8-max-slider" type="range" min="10000" max="5000000" step="5000" value="500000" aria-label="Maximum sale price slider">
+            </div>
+            <p class="q8-slider-limits">Slider limits: $10,000–$5,000,000</p>
+          </div>
+          <p class="control-note" id="q8-price-help">The analysis always enforces the valid sale-price rule of $10,000–$5,000,000, inclusive. The slider spans that range; enter other dollar amounts in the fields to set a range that extends beyond it.</p>
+        </div>
+        <div class="chart-panel" id="q8-chart"></div>
+        <div class="q8-table-panel">
+          <h3>City days on market and sales activity</h3>
+          <div class="q8-table-scroll">
+            <table class="q8-table" id="q8-table">
+              <colgroup>
+                <col class="q8-col-city">
+                <col class="q8-col-median">
+                <col class="q8-col-sales">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col" data-sort-key="label" aria-sort="none">
+                    <button type="button" data-sort-key="label">City
+                      <svg class="q8-sort-icon" viewBox="0 0 12 14" aria-hidden="true">
+                        <path class="q8-sort-up" d="M2 5 6 1 10 5"></path>
+                        <path class="q8-sort-down" d="M2 9 6 13 10 9"></path>
+                      </svg>
+                    </button>
+                  </th>
+                  <th scope="col" data-sort-key="median" aria-sort="ascending">
+                    <button type="button" data-sort-key="median">Median days
+                      <svg class="q8-sort-icon" viewBox="0 0 12 14" aria-hidden="true">
+                        <path class="q8-sort-up" d="M2 5 6 1 10 5"></path>
+                        <path class="q8-sort-down" d="M2 9 6 13 10 9"></path>
+                      </svg>
+                    </button>
+                  </th>
+                  <th scope="col" data-sort-key="count" aria-sort="none">
+                    <button type="button" data-sort-key="count">Sales
+                      <svg class="q8-sort-icon" viewBox="0 0 12 14" aria-hidden="true">
+                        <path class="q8-sort-up" d="M2 5 6 1 10 5"></path>
+                        <path class="q8-sort-down" d="M2 9 6 13 10 9"></path>
+                      </svg>
+                    </button>
+                  </th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="q8-table-note">Select a column heading to change the sort order. Cities without qualifying sales appear as N/A with zero sales.</p>
+        </div>
+      </section>
+
       <aside class="methods" aria-labelledby="methods-title">
         <p class="section-kicker">Reading the data</p>
         <h2 id="methods-title">Definitions &amp; limits</h2>
@@ -145,6 +231,7 @@
           <li><strong>Year-over-year:</strong> year and month come from sale date. Each year's median uses valid prices.</li>
           <li><strong>Tax burden:</strong> 100 × eligible annual tax total ÷ eligible sale-price total; each included tax is greater than zero and less than 10% of its sale price. This is a ratio of sums, not an average of individual ratios.</li>
           <li><strong>Q7 bedroom count:</strong> An exact match on the reported bedroom count; blank values are excluded, not treated as zero. Q7 does not change the fixed Q1–Q6 results.</li>
+          <li><strong>Q8 days on market:</strong> Contract date minus list date, with both dates required and zero-day sales included. The selected price endpoints are inclusive within the valid-price rule. Each city’s median and count use every qualifying dated sale; Q8 controls do not change Q1–Q7.</li>
           <li>Sales are never deduplicated by street address. The dataset's <code>listing_id</code> identifies each row; <code>home_type</code> is not used to define property groups.</li>
         </ul>
       </aside>
@@ -153,7 +240,7 @@
     <footer class="site-footer">
       <p>Source: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
       <p>Figures are calculated in the browser from the complete CSV dataset. <a href="docs/data_description_sheet.md">Read the data description and quality notes</a>.</p>
-      <span class="footer-mark">THE COLLEGE TOWN INDEX <span aria-hidden="true">·</span> Q1–Q7</span>
+      <span class="footer-mark">THE COLLEGE TOWN INDEX <span aria-hidden="true">·</span> Q1–Q8</span>
     </footer>
   </main>
 </body>

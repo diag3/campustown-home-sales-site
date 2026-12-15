@@ -59,3 +59,66 @@ Copy this outline for each entry:
 - **Asked:** "I independently verified Q7 using Python directly on the original CSV. For exactly three bedrooms, Champaign, IL has the lowest median sale price of $215,000 across 1,106 qualifying sales. The visible city-level medians and sales counts match the website. Document this independent verification in AGENT_LOG.md."
 - **Agent produced:** Recorded the user's independent Python verification of the three-bedroom Q7 result.
 - **Checked or changed:** The reported lowest median and qualifying-sale count agree with the previously verified website result. Preserved the scope to the requested Q7 implementation, website rename and this log update; the original dataset files were not changed.
+
+## 2026-12-15: Added interactive Q8 days-on-market analysis
+
+- **Asked:** "Continue building The College Town Index by implementing Q8 only. Preserve all existing functionality and calculations for Q1–Q7. Q8: For a selected price range, which city has the shortest median days on market? Show every city's median days on market and the number of sales used."
+- **Agent produced:** Added editable minimum and maximum price inputs with a synchronized dual-handle slider, defaulting to $200,000–$500,000. Q8 filters valid-price sales inclusively, requires both listing and contract dates, includes zero-day sales, and computes each city's median, linearly interpolated quartiles, 1.5 × IQR whiskers, and outlier points. All 18 cities are shown, including no-data cities; winners and ties are highlighted and invalid/empty ranges are explained. Updated the page methodology and README.
+- **Checked or changed:** Independently computed all-city references from the original CSV in Python for all four required ranges. JavaScript and Python SHA-256 checksums matched for every city’s count, median, quartiles, whiskers, and outlier values in every range:
+  - $100,000–$300,000: 8,802 valid-price sales, 6,568 with both dates, 16 cities with data; Savoy, IL (n=21) and West Lafayette, IN (n=307) tied at 5.0 days. 2,234 selected-price sales lacked one or both dates; 96 zero-day sales were retained. Checksum: `be07e61953b03807471be477a83e89fca0dfa009c404bbb3f33bbcea291d0595`.
+  - $200,000–$500,000: 19,764 valid-price sales, 15,898 with both dates, 17 cities with data; Champaign, IL (n=1,051) and Madison, WI (n=2,863) tied at 6.0 days. 3,866 lacked dates; 160 zero-day sales were retained. Checksum: `1c70ba283f757bb4f4ef0538a8517707d47309d914d272acfec3e1746417ae3c`.
+  - $500,000–$1,000,000: 10,161 valid-price sales, 8,359 with both dates, all 18 cities with data; Ann Arbor, MI (n=1,313) and Carrboro, NC (n=93) tied at 6.0 days. 1,802 lacked dates; 125 zero-day sales were retained. Checksum: `07aaa23e131d772b4ba4a6a21208141cd152c7f4394d248d7787041c153ad963`.
+  - $10,000–$5,000,000: 35,371 valid-price sales, 28,028 with both dates, all 18 cities with data; Ann Arbor, MI (n=2,448), Carrboro, NC (n=149), Champaign, IL (n=1,784), Charlottesville, VA (n=2,049), and Madison, WI (n=4,068) tied at 7.0 days. 7,343 lacked dates; 383 zero-day sales were retained. Checksum: `1d1e829ef793cd142cc971f6764d1ade73f85a2b9cd702cbe075a9a9ea2b9fe9`.
+  - Browser tests confirmed inclusive $10,000 and selected-range endpoints, inclusion of the $5,000,000 global maximum and exclusion of $5,000,001, equal min/max ranges, omission of rows missing either date, genuine zero-day values, ties, valid-range and non-overlap empty results, and invalid min-greater-than-max handling. A one-sale city retained a zero-day median/quartiles/whiskers; a synthetic outlier remained in its count and median while appearing beyond the whiskers. Changing either slider or editable fields refreshed the answer and chart, including decimal-dollar input; Q1–Q7 answer text stayed unchanged. The browser reported no page errors, represented all 18 cities, and had no document overflow at 390px (the chart scrolls within its panel). `git diff --check` passed. `node --check` was unavailable because Node.js is not installed; successful browser loading exercised the updated script. The original dataset files and Pages workflow were not changed, and no commit or push was made.
+
+## 2026-12-15: Replaced the Q8 box plot with a scatter plot
+
+- **Asked:** "Replace the Q8 box-and-whisker chart with a scatter plot comparing market speed and sales activity." The user also requested a sortable 18-city results table and $5,000 slider increments while preserving exact manual price inputs.
+- **Agent produced:** Replaced Q8's box-and-whisker presentation with an SVG scatter plot using median days on market on the x-axis and qualifying sales on the y-axis. Cities use equal-sized muted-green points; all shortest-median ties use gold points and direct labels. Added city/state, median and count tooltips, a sortable table with N/A/zero no-data rows, and changed both sliders to $5,000 steps. Q8 filtering and summary calculations were left unchanged.
+- **Checked or changed:** Browser-tested the default $200,000–$500,000 range, all 18 table rows, 17 plotted cities (one city has no qualifying dated sales), the two gold winners (Champaign and Madison, 6.0 days), chart tooltips, and default median-ascending sort. Tested count sorting, all four previously Python-verified price ranges, N/A/zero rows, slider-driven updates, exact decimal manual input, and that Q1–Q7 answer text remains unchanged. At 390px the page has no horizontal overflow; the scatter plot and table scroll within their own panels. Browser reload produced no page errors. `git diff --check` passed; original datasets and the Pages workflow remain unchanged. No commit or push was made.
+
+## 2026-12-15: Refined the Q8 responsive layout
+
+- **Asked:**
+  ```text
+  Keep the Q8 scatter plot and sortable table, but fix the following presentation issues:
+
+  - Ensure the entire scatter plot fits within its container at all screen sizes. The x-axis must accommodate the highest median, including Newberry's 90-day median at the default price range.
+  - Make all three table columns visible on mobile: City, Median days, and Sales.
+  - Use shorter column headings, compact padding and responsive column widths. Do not require horizontal scrolling or truncate numeric values.
+  - Replace text-based sorting arrows with proper sorting icons.
+  - Reduce excessive whitespace around the scatter plot.
+  - Remove the long uppercase explanation and replace it with: "Each point represents a city. Cities farther left have shorter median days on market."
+  - Preserve the dynamic highlighting of all tied winning cities.
+  - Test the layout at viewport widths of 375px, 390px, 768px and 1440px.
+  Do not change the calculations, selected default price range, or other questions. Do not commit yet.
+  ```
+- **Agent produced:** Made the Q8 scatter plot use responsive SVG sizing and compact chart spacing, keeping the full x-axis (including Newberry's 90.5-day median) within the chart. Kept the table's three compact columns visible without horizontal scrolling, replaced text arrows with SVG sort icons, and updated the explanation to the requested sentence. Calculations, default prices and other questions were unchanged.
+- **Checked or changed:** Browser-tested at 375px, 390px, 768px and 1440px. At every width the document, chart and table fit without horizontal overflow; all 18 rows and the City, Median days and Sales headers were visible. At 375px, all numeric cells fit without overflow. The x-axis ended at 100.0 and contained Newberry's point at 90.5 days. Confirmed the default $200,000–$500,000 range, median-ascending default sort, functioning sort icons/directions, and two tied gold winners (Champaign and Madison at 6.0 days). Q1–Q7 answer text remained unchanged. `git diff --check` passed. No commit or push was made.
+
+## 2026-12-15: Verified and prepared the Q8 implementation
+
+- **Asked:**
+  ```text
+  I independently verified Q8 using Python directly on the original CSV for the $200,000–$500,000 price range.
+
+  Key verified results:
+
+  - Champaign, IL: 6.0 days, 1,051 sales.
+  - Madison, WI: 6.0 days, 2,863 sales.
+  - Both cities tie for the shortest median.
+  - Savoy, IL: 8.5 days, 174 sales.
+  - Newberry, FL: 90.5 days, 120 sales.
+  - Pittsboro, NC: N/A, zero qualifying sales.
+  Confirm that the JavaScript calculations match the independent results, including all 18 cities, and document the verification in AGENT_LOG.md.
+
+  Confirm that the scatter plot, sortable table, written answer, price controls and dynamic highlighting work correctly, including on mobile.
+
+  Ensure the original dataset files remain unchanged.
+
+  Commit the Q8 implementation with the commit message "Add interactive market speed and sales activity analysis for Q8" and push to main.
+
+  Do not implement Q9 or Q10 yet.
+  ```
+- **Agent produced:** Independently recalculated Q8 medians and dated-sale counts from the original CSV for all 18 city/state pairs at the default range. The JavaScript table and written answer agree with all 18 Python results, including the Champaign–Madison tie and Pittsboro's N/A/zero row. Also corrected a CSS text-transform rule that had displayed the requested Q8 explanation in uppercase.
+- **Checked or changed:** The Python and browser results match for all 18 cities, including Champaign (6.0, 1,051), Madison (6.0, 2,863), Savoy (8.5, 174), Newberry (90.5, 120) and Pittsboro (N/A, 0). Browser checks confirmed 17 plotted cities and both gold winners, the written tie answer, all 18 sortable table rows, sorting by sales, editable inputs synchronized with sliders, slider changes updating results and winner highlighting, and restoration of the default range. At 375px and 390px, the chart/table fit without horizontal overflow and all three table columns remain visible; the corrected explanation is sentence case. Q1–Q7 output was unchanged. All five tracked original dataset files have no working-tree diff from HEAD. No Q9 or Q10 code was added.

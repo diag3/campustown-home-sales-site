@@ -731,6 +731,511 @@ function initializeQ7(rows, cities) {
   update();
 }
 
+function parseUTCDate(value, row, field) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!match) throw new Error(`Invalid ${field} on listing ${row.listing_id}.`);
+  const [, yearText, monthText, dayText] = match;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const timestamp = Date.UTC(year, month - 1, day);
+  const parsed = new Date(timestamp);
+  if (
+    parsed.getUTCFullYear() !== year ||
+    parsed.getUTCMonth() !== month - 1 ||
+    parsed.getUTCDate() !== day
+  ) {
+    throw new Error(`Invalid ${field} on listing ${row.listing_id}.`);
+  }
+  return timestamp;
+}
+
+function daysOnMarket(row) {
+  const listDate = String(row.list_date ?? "").trim();
+  const contractDate = String(row.contract_date ?? "").trim();
+  if (!listDate || !contractDate) return null;
+  const start = parseUTCDate(listDate, row, "list_date");
+  const end = parseUTCDate(contractDate, row, "contract_date");
+  return (end - start) / 86400000;
+}
+
+function linearQuantile(sortedValues, probability) {
+  if (sortedValues.length === 0) {
+    throw new Error("Cannot calculate a quantile without observations.");
+  }
+  if (sortedValues.length === 1) return sortedValues[0];
+  const position = (sortedValues.length - 1) * probability;
+  const lowerIndex = Math.floor(position);
+  const upperIndex = Math.ceil(position);
+  const fraction = position - lowerIndex;
+  return sortedValues[lowerIndex] +
+    (sortedValues[upperIndex] - sortedValues[lowerIndex]) * fraction;
+}
+
+function summarizeDaysOnMarket(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const q1 = linearQuantile(sorted, 0.25);
+  const medianValue = median(sorted);
+  const q3 = linearQuantile(sorted, 0.75);
+  const iqr = q3 - q1;
+  const lowerFence = q1 - 1.5 * iqr;
+  const upperFence = q3 + 1.5 * iqr;
+  const inlierValues = sorted.filter((value) => value >= lowerFence && value <= upperFence);
+  return {
+    count: sorted.length,
+    values: sorted,
+    q1,
+    median: medianValue,
+    q3,
+    whiskerLow: inlierValues[0],
+    whiskerHigh: inlierValues[inlierValues.length - 1],
+    outliers: sorted.filter((value) => value < lowerFence || value > upperFence)
+  };
+}
+
+function calculateQ8(rows, cities, minimum, maximum) {
+  if (!Number.isFinite(minimum) || !Number.isFinite(maximum)) {
+    return { error: "Enter a numeric minimum and maximum price." };
+  }
+  if (minimum > maximum) {
+    return { error: "The minimum price must be less than or equal to the maximum price." };
+  }
+
+  const effectiveMinimum = Math.max(minimum, MIN_VALID_PRICE);
+  const effectiveMaximum = Math.min(maximum, MAX_VALID_PRICE);
+  const noOverlap = effectiveMinimum > effectiveMaximum;
+  const daysByCity = new Map(cities.map((city) => [city.key, []]));
+  let priceSalesCount = 0;
+
+  if (!noOverlap) {
+    for (const sale of rows) {
+      const price = salePrice(sale);
+      if (
+        !isValidPrice(price) ||
+        price < effectiveMinimum ||
+        price > effectiveMaximum
+      ) continue;
+
+      priceSalesCount += 1;
+      const days = daysOnMarket(sale);
+      if (days === null) continue;
+      const cityDays = daysByCity.get(cityKey(sale));
+      if (!cityDays) throw new Error(`Unknown city grouping for listing ${sale.listing_id}.`);
+      cityDays.push(days);
+    }
+  }
+
+  const cityResults = cities.map((city) => {
+    const values = daysByCity.get(city.key);
+    return {
+      key: city.key,
+      label: city.label,
+      ...(values.length ? summarizeDaysOnMarket(values) : { count: 0, median: null })
+    };
+  });
+  const withData = cityResults
+    .filter((city) => city.median !== null)
+    .sort((a, b) => a.median - b.median || a.label.localeCompare(b.label));
+  const noData = cityResults
+    .filter((city) => city.median === null)
+    .sort((a, b) => a.label.localeCompare(b.label));
+  const winners = withData.length
+    ? withData.filter((city) => isSameMetric(city.median, withData[0].median))
+    : [];
+
+  return {
+    cities: [...withData, ...noData],
+    winners: new Set(winners.map((city) => city.key)),
+    shortestMedian: winners.length ? winners[0].median : null,
+    totalCount: withData.reduce((sum, city) => sum + city.count, 0),
+    priceSalesCount,
+    noOverlap
+  };
+}
+
+function formatInputCurrency(value) {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2
+  }).format(value);
+}
+
+function niceAxisStep(maximum, intervalCount = 5) {
+  if (maximum <= 0) return 1;
+  const roughStep = maximum / intervalCount;
+  const magnitude = 10 ** Math.floor(Math.log10(roughStep));
+  const fraction = roughStep / magnitude;
+  const niceFraction = [1, 2, 2.5, 5, 10].find((value) => fraction <= value) || 10;
+  return niceFraction * magnitude;
+}
+
+function renderQ8Scatter(target, result, minimum, maximum) {
+  appendChartHeading(
+    target,
+    "Market speed and qualifying sales by city",
+    `Selected sale-price range ${formatInputCurrency(minimum)}–${formatInputCurrency(maximum)} inclusive · valid prices and both dates required`
+  );
+  target.append(makeElement(
+    "p",
+    "axis-title",
+    "Each point represents a city. Cities farther left have shorter median days on market."
+  ));
+
+  const citiesWithData = result.cities.filter((city) => city.median !== null);
+  if (result.totalCount === 0) {
+    const message = result.noOverlap
+      ? "This selected range does not overlap the valid sale-price limits of $10,000–$5,000,000."
+      : result.priceSalesCount === 0
+        ? "No valid-price sales fall within this selected range."
+        : "Sales fall within this price range, but none have both a list date and a contract date.";
+    target.append(makeElement("p", "q8-empty-note", message));
+  } else if (result.cities.some((city) => city.count === 0)) {
+    target.append(makeElement(
+      "p",
+      "chart-footnote",
+      "Cities without qualifying dated sales have no point and are listed as N/A with zero sales in the table below."
+    ));
+  }
+  if (!citiesWithData.length) return;
+
+  target.append(makeLegend([
+    { label: "Shortest median", className: "highlight" },
+    { label: "Other cities", className: "q8-other" }
+  ]));
+
+  const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
+  const compact = viewportWidth <= 500;
+  const medium = viewportWidth <= 900;
+  const width = compact ? 420 : medium ? 650 : 920;
+  const height = compact ? 380 : medium ? 420 : 440;
+  const plotLeft = compact ? 56 : medium ? 66 : 78;
+  const plotRight = compact ? width - 100 : medium ? width - 120 : 770;
+  const plotTop = 42;
+  const plotBottom = height - (compact ? 62 : 70);
+  const plotWidth = plotRight - plotLeft;
+  const plotHeight = plotBottom - plotTop;
+  const maximumMedian = citiesWithData.length
+    ? Math.max(...citiesWithData.map((city) => city.median))
+    : 0;
+  const minimumMedian = citiesWithData.length
+    ? Math.min(...citiesWithData.map((city) => city.median))
+    : 0;
+  const xStep = niceAxisStep(Math.max(Math.abs(minimumMedian), Math.abs(maximumMedian)));
+  const xMinimum = Math.min(0, Math.floor(minimumMedian / xStep) * xStep);
+  const xMaximum = Math.max(xStep, Math.ceil(maximumMedian / xStep) * xStep);
+  const maximumCount = citiesWithData.length
+    ? Math.max(...citiesWithData.map((city) => city.count))
+    : 0;
+  const yStep = niceAxisStep(maximumCount);
+  const yMaximum = Math.max(yStep, Math.ceil(maximumCount / yStep) * yStep);
+  const xFor = (value) => plotLeft + ((value - xMinimum) / (xMaximum - xMinimum)) * plotWidth;
+  const yFor = (value) => plotBottom - (value / yMaximum) * plotHeight;
+  const svg = svgElement("svg", {
+    class: "q8-scatter",
+    viewBox: `0 0 ${width} ${height}`,
+    role: "img",
+    "aria-labelledby": "q8-svg-title q8-svg-description"
+  });
+  svg.append(svgElement("title", { id: "q8-svg-title" }, "Median days on market compared with qualifying sales by city"));
+  svg.append(svgElement(
+    "desc",
+    { id: "q8-svg-description" },
+    "Each city with qualifying sales is one equally sized point. Horizontal position is median days on market and vertical position is the number of sales. Gold points and labels identify all cities tied for the shortest median."
+  ));
+
+  const xTickCount = Math.round((xMaximum - xMinimum) / xStep);
+  for (let index = 0; index <= xTickCount; index += 1) {
+    const tick = xMinimum + index * xStep;
+    const x = xFor(tick);
+    svg.append(svgElement("line", {
+      x1: x,
+      y1: plotTop,
+      x2: x,
+      y2: plotBottom,
+      class: "q8-scatter-grid"
+    }));
+    svg.append(svgElement("text", {
+      x,
+      y: plotBottom + 22,
+      "text-anchor": "middle",
+      class: "q8-scatter-tick"
+    }, formatDecimal(tick)));
+  }
+
+  const yTickCount = Math.round(yMaximum / yStep);
+  for (let index = 0; index <= yTickCount; index += 1) {
+    const tick = index * yStep;
+    const y = yFor(tick);
+    svg.append(svgElement("line", {
+      x1: plotLeft,
+      y1: y,
+      x2: plotRight,
+      y2: y,
+      class: "q8-scatter-grid"
+    }));
+    svg.append(svgElement("text", {
+      x: plotLeft - 10,
+      y: y + 4,
+      "text-anchor": "end",
+      class: "q8-scatter-tick"
+    }, tick.toLocaleString("en-US")));
+  }
+
+  svg.append(svgElement("line", {
+    x1: plotLeft,
+    y1: plotBottom,
+    x2: plotRight,
+    y2: plotBottom,
+    class: "q8-scatter-axis"
+  }));
+  svg.append(svgElement("line", {
+    x1: plotLeft,
+    y1: plotTop,
+    x2: plotLeft,
+    y2: plotBottom,
+    class: "q8-scatter-axis"
+  }));
+  svg.append(svgElement("text", {
+    x: plotLeft,
+    y: height - 14,
+    "text-anchor": "start",
+    class: "q8-scatter-axis-label"
+  }, "Median days on market"));
+  const yLabelY = plotTop + plotHeight / 2;
+  svg.append(svgElement("text", {
+    x: 18,
+    y: yLabelY,
+    transform: `rotate(-90 18 ${yLabelY})`,
+    "text-anchor": "middle",
+    class: "q8-scatter-axis-label"
+  }, "Qualifying sales"));
+
+  for (const city of citiesWithData) {
+    const x = xFor(city.median);
+    const y = yFor(city.count);
+    const isWinner = result.winners.has(city.key);
+    const point = svgElement("circle", {
+      cx: x,
+      cy: y,
+      r: 5,
+      class: `q8-scatter-point${isWinner ? " winner" : ""}`,
+      "aria-label": `${city.label}: median ${formatDecimal(city.median)} days on market; ${city.count.toLocaleString("en-US")} qualifying sales`
+    });
+    point.append(svgElement(
+      "title",
+      {},
+      `${city.label}\nMedian days on market: ${formatDecimal(city.median)}\nQualifying sales: ${city.count.toLocaleString("en-US")}`
+    ));
+    svg.append(point);
+
+    if (isWinner) {
+      const labelOnRight = x < plotRight - 125;
+      const labelY = y < plotTop + 18 ? y + 16 : y - 8;
+      svg.append(svgElement("text", {
+        x: x + (labelOnRight ? 9 : -9),
+        y: labelY,
+        "text-anchor": labelOnRight ? "start" : "end",
+        class: "q8-scatter-winner-label"
+      }, city.label));
+    }
+  }
+
+  const scroll = makeElement("div", "q8-scatter-scroll");
+  scroll.append(svg);
+  target.append(scroll);
+}
+
+function renderQ8Table(table, result, sortState) {
+  const cities = [...result.cities];
+  const direction = sortState.direction === "asc" ? 1 : -1;
+  cities.sort((left, right) => {
+    if (sortState.key === "median") {
+      const leftMissing = left.median === null;
+      const rightMissing = right.median === null;
+      if (leftMissing !== rightMissing) return leftMissing ? 1 : -1;
+      if (!leftMissing && left.median !== right.median) {
+        return (left.median - right.median) * direction;
+      }
+    } else if (sortState.key === "count" && left.count !== right.count) {
+      return (left.count - right.count) * direction;
+    } else if (sortState.key === "label") {
+      const labelOrder = left.label.localeCompare(right.label) * direction;
+      if (labelOrder) return labelOrder;
+    }
+    return left.label.localeCompare(right.label);
+  });
+
+  const tableBody = table.querySelector("tbody");
+  tableBody.replaceChildren();
+  for (const city of cities) {
+    const row = makeElement(
+      "tr",
+      `${result.winners.has(city.key) ? "q8-table-winner " : ""}${city.count === 0 ? "q8-table-no-data" : ""}`.trim()
+    );
+    const cityCell = makeElement("th", "", city.label);
+    cityCell.scope = "row";
+    row.append(cityCell);
+    row.append(makeElement("td", "", city.median === null ? "N/A" : formatDecimal(city.median)));
+    row.append(makeElement("td", "", city.count.toLocaleString("en-US")));
+    tableBody.append(row);
+  }
+
+  for (const header of table.querySelectorAll("thead th[data-sort-key]")) {
+    const isSorted = header.dataset.sortKey === sortState.key;
+    header.setAttribute(
+      "aria-sort",
+      isSorted ? (sortState.direction === "asc" ? "ascending" : "descending") : "none"
+    );
+  }
+}
+
+function initializeQ8(rows, cities) {
+  const minimumInput = document.querySelector("#q8-min-price");
+  const maximumInput = document.querySelector("#q8-max-price");
+  const minimumSlider = document.querySelector("#q8-min-slider");
+  const maximumSlider = document.querySelector("#q8-max-slider");
+  const sliderSelection = document.querySelector(".q8-slider-selection");
+  const sliderSummary = document.querySelector("#q8-slider-summary");
+  const answer = document.querySelector("#q8-answer");
+  const chart = document.querySelector("#q8-chart");
+  const table = document.querySelector("#q8-table");
+  const sortState = { key: "median", direction: "asc" };
+  const emptyTableResult = {
+    cities: cities.map((city) => ({
+      key: city.key,
+      label: city.label,
+      count: 0,
+      median: null
+    })),
+    winners: new Set()
+  };
+  let currentResult = emptyTableResult;
+  let currentRange = null;
+  let resizeFrame = 0;
+  const clampToSlider = (value) => Math.min(MAX_VALID_PRICE, Math.max(MIN_VALID_PRICE, value));
+
+  const updateSliderFromInputs = () => {
+    const minimum = minimumInput.valueAsNumber;
+    const maximum = maximumInput.valueAsNumber;
+    const completeRange = Number.isFinite(minimum) && Number.isFinite(maximum);
+    const validOrder = completeRange && minimum <= maximum;
+    minimumSlider.disabled = !validOrder;
+    maximumSlider.disabled = !validOrder;
+
+    if (completeRange) {
+      const clampedMinimum = clampToSlider(minimum);
+      const clampedMaximum = clampToSlider(maximum);
+      const left = Math.min(clampedMinimum, clampedMaximum);
+      const right = Math.max(clampedMinimum, clampedMaximum);
+      minimumSlider.value = String(left);
+      maximumSlider.value = String(right);
+      const range = MAX_VALID_PRICE - MIN_VALID_PRICE;
+      const startPercent = ((left - MIN_VALID_PRICE) / range) * 100;
+      const widthPercent = ((right - left) / range) * 100;
+      sliderSelection.style.left = `${startPercent}%`;
+      sliderSelection.style.width = `${widthPercent}%`;
+      sliderSummary.textContent =
+        `${formatInputCurrency(minimum)}–${formatInputCurrency(maximum)}`;
+      minimumSlider.setAttribute("aria-valuetext", formatInputCurrency(minimum));
+      maximumSlider.setAttribute("aria-valuetext", formatInputCurrency(maximum));
+    } else {
+      sliderSelection.style.width = "0";
+      sliderSummary.textContent = "Enter both prices";
+    }
+  };
+
+  const renderInvalidRange = (message) => {
+    answer.textContent = message;
+    appendChartHeading(chart, "Price range not applied", "Correct the price inputs to calculate Q8.");
+    chart.append(makeElement("p", "q8-empty-note", message));
+    currentResult = emptyTableResult;
+    currentRange = null;
+    renderQ8Table(table, emptyTableResult, sortState);
+  };
+
+  const update = () => {
+    updateSliderFromInputs();
+    const minimum = minimumInput.valueAsNumber;
+    const maximum = maximumInput.valueAsNumber;
+    if (!Number.isFinite(minimum) || !Number.isFinite(maximum)) {
+      renderInvalidRange("Enter a numeric minimum and maximum price.");
+      return;
+    }
+    if (minimum > maximum) {
+      renderInvalidRange("Invalid price range: the minimum price must be less than or equal to the maximum price.");
+      return;
+    }
+
+    const result = calculateQ8(rows, cities, minimum, maximum);
+    if (result.error) {
+      renderInvalidRange(result.error);
+      return;
+    }
+    currentResult = result;
+    currentRange = { minimum, maximum };
+    if (result.totalCount === 0) {
+      const emptyMessage = result.noOverlap
+        ? `No sales can match ${formatInputCurrency(minimum)}–${formatInputCurrency(maximum)} while also meeting the valid-price rule of $10,000–$5,000,000.`
+        : result.priceSalesCount === 0
+          ? `No sales with valid prices fall within ${formatInputCurrency(minimum)}–${formatInputCurrency(maximum)}.`
+          : `No sales in ${formatInputCurrency(minimum)}–${formatInputCurrency(maximum)} have both required dates.`;
+      answer.textContent = emptyMessage;
+    } else {
+      const winners = result.cities.filter((city) => result.winners.has(city.key));
+      const winnerText = winners
+        .map((city) => `${city.label} (${city.count.toLocaleString("en-US")} ${city.count === 1 ? "sale" : "sales"})`)
+        .join("; ");
+      answer.textContent =
+        `${winnerText} ${winners.length === 1 ? "has" : "are tied for"} the shortest median days on market: ${formatDecimal(result.shortestMedian)} days.`;
+    }
+    renderQ8Scatter(chart, result, minimum, maximum);
+    renderQ8Table(table, result, sortState);
+  };
+
+  const updateFromSlider = (changedSlider) => {
+    if (minimumSlider.disabled || maximumSlider.disabled) return;
+    let minimum = Number(minimumSlider.value);
+    let maximum = Number(maximumSlider.value);
+    if (minimum > maximum) {
+      if (changedSlider === minimumSlider) minimum = maximum;
+      else maximum = minimum;
+    }
+    minimumSlider.value = String(minimum);
+    maximumSlider.value = String(maximum);
+    minimumInput.value = String(minimum);
+    maximumInput.value = String(maximum);
+    update();
+  };
+
+  minimumInput.addEventListener("input", update);
+  maximumInput.addEventListener("input", update);
+  minimumSlider.addEventListener("input", () => updateFromSlider(minimumSlider));
+  maximumSlider.addEventListener("input", () => updateFromSlider(maximumSlider));
+  table.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-sort-key]");
+    if (!button) return;
+    const key = button.dataset.sortKey;
+    if (sortState.key === key) {
+      sortState.direction = sortState.direction === "asc" ? "desc" : "asc";
+    } else {
+      sortState.key = key;
+      sortState.direction = "asc";
+    }
+    renderQ8Table(table, currentResult, sortState);
+  });
+  window.addEventListener("resize", () => {
+    if (resizeFrame) cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(() => {
+      if (currentRange) {
+        renderQ8Scatter(chart, currentResult, currentRange.minimum, currentRange.maximum);
+      }
+    });
+  });
+  update();
+}
+
 async function loadReport() {
   const status = document.querySelector("#status");
   const error = document.querySelector("#error");
@@ -752,6 +1257,7 @@ async function loadReport() {
     renderQ5(result.campuses);
     renderQ6(result.campuses);
     initializeQ7(rows, result.cities);
+    initializeQ8(rows, result.cities);
 
     status.className = "status status-ready";
     status.setAttribute("aria-busy", "false");
