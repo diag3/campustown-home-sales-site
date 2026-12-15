@@ -280,6 +280,104 @@
         <div class="chart-panel" id="q10-chart"></div>
       </section>
 
+      <section class="report-section insights-section" id="insights" aria-labelledby="insights-title">
+        <div class="section-heading">
+          <span class="question-number" aria-hidden="true">·</span>
+          <div>
+            <p class="section-kicker">Research notes</p>
+            <h2 id="insights-title">Insights</h2>
+          </div>
+        </div>
+        <article class="p1-insight" id="p1" aria-labelledby="p1-title">
+          <div class="p1-heading">
+            <span class="p1-tag">P1</span>
+            <h3 id="p1-title">How missing data affects housing market comparisons</h3>
+          </div>
+          <div class="p1-discussion" id="p1-discussion"></div>
+          <div class="p1-table-panel">
+            <div class="p1-table-scroll">
+              <table class="p1-table" id="p1-table">
+                <colgroup>
+                  <col class="p1-col-campus">
+                  <col class="p1-col-total">
+                  <col class="p1-col-missing">
+                  <col class="p1-col-correct">
+                  <col class="p1-col-incorrect">
+                  <col class="p1-col-reduction">
+                </colgroup>
+                <caption>Zero-filled medians are a hypothetical demonstration, not an alternative estimate we recommend. Rank 1 is the shortest median; ties share competition ranks.</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" data-sort-key="campus" aria-sort="none">
+                      <button type="button" data-sort-key="campus">Campus area
+                        <svg class="p1-sort-icon" viewBox="0 0 12 14" aria-hidden="true">
+                          <path class="p1-sort-up" d="M2 5 6 1 10 5"></path>
+                          <path class="p1-sort-down" d="M2 9 6 13 10 9"></path>
+                        </svg>
+                      </button>
+                    </th>
+                    <th scope="col" data-sort-key="totalSales" aria-sort="none">
+                      <button type="button" data-sort-key="totalSales">Total sales
+                        <svg class="p1-sort-icon" viewBox="0 0 12 14" aria-hidden="true">
+                          <path class="p1-sort-up" d="M2 5 6 1 10 5"></path>
+                          <path class="p1-sort-down" d="M2 9 6 13 10 9"></path>
+                        </svg>
+                      </button>
+                    </th>
+                    <th scope="col" data-sort-key="missingPercentage" aria-sort="none">
+                      <button type="button" data-sort-key="missingPercentage">Missing DOM (%)
+                        <svg class="p1-sort-icon" viewBox="0 0 12 14" aria-hidden="true">
+                          <path class="p1-sort-up" d="M2 5 6 1 10 5"></path>
+                          <path class="p1-sort-down" d="M2 9 6 13 10 9"></path>
+                        </svg>
+                      </button>
+                    </th>
+                    <th scope="col" data-sort-key="correctMedian" aria-sort="none">
+                      <button type="button" data-sort-key="correctMedian">Median excluding missing values
+                        <svg class="p1-sort-icon" viewBox="0 0 12 14" aria-hidden="true">
+                          <path class="p1-sort-up" d="M2 5 6 1 10 5"></path>
+                          <path class="p1-sort-down" d="M2 9 6 13 10 9"></path>
+                        </svg>
+                      </button>
+                    </th>
+                    <th scope="col" data-sort-key="incorrectMedian" aria-sort="none">
+                      <button type="button" data-sort-key="incorrectMedian">Median treating missing values as zero
+                        <svg class="p1-sort-icon" viewBox="0 0 12 14" aria-hidden="true">
+                          <path class="p1-sort-up" d="M2 5 6 1 10 5"></path>
+                          <path class="p1-sort-down" d="M2 9 6 13 10 9"></path>
+                        </svg>
+                      </button>
+                    </th>
+                    <th scope="col" data-sort-key="reductionDays" aria-sort="descending">
+                      <button type="button" data-sort-key="reductionDays">Reduction in days
+                        <svg class="p1-sort-icon" viewBox="0 0 12 14" aria-hidden="true">
+                          <path class="p1-sort-up" d="M2 5 6 1 10 5"></path>
+                          <path class="p1-sort-down" d="M2 9 6 13 10 9"></path>
+                        </svg>
+                      </button>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <p class="p1-table-note">Select a column heading to sort. Counts and ranks below the medians describe the observations used in each approach.</p>
+          </div>
+        </article>
+        <article class="p1-insight p2-reflection" id="p2" aria-labelledby="p2-title">
+          <div class="p1-heading">
+            <span class="p1-tag">P2</span>
+            <h3 id="p2-title">Working with a coding agent</h3>
+          </div>
+          <div class="p1-discussion">
+            <p>Most of my previous experience with data analysis has involved writing code myself and working through each step in a notebook. What I found different about this project was how much of my time went into deciding what I wanted the analysis to show rather than figuring out how to implement it.</p>
+            <p>For example, when working on Q8, the initial box plot made it difficult to compare how quickly homes sold across cities. I eventually switched to a scatter plot that showed both median days on market and the number of sales. Making these changes through prompts was considerably faster than having to rewrite the visualization myself, particularly because the chart also needed to respond to changes in the selected price range.</p>
+            <p>At the same time, I was hesitant to rely entirely on the agent's calculations. After implementing each interactive question, I ran separate Python calculations on the original CSV and compared the results with those displayed on the website. This helped me check that the filters were being applied correctly and that the visualizations were representing the right numbers.</p>
+            <p>For a project like this, I prefer working with a coding agent because building an interactive website involves much more than analyzing the data. However, I still prefer working directly with Python or SQL when I need to understand or verify a calculation. I found that combining the two approaches worked particularly well. The agent made it easier to build and experiment with the website, while independently working with the data gave me more confidence in the results I was presenting.</p>
+          </div>
+        </article>
+      </section>
+
       <aside class="methods" aria-labelledby="methods-title">
         <p class="section-kicker">Reading the data</p>
         <h2 id="methods-title">Definitions &amp; limits</h2>

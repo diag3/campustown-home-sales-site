@@ -1790,6 +1790,218 @@ function initializeQ10(rows, campuses) {
   update();
 }
 
+function assignP1Ranks(rows, metricKey, rankKey) {
+  const ordered = [...rows].sort((left, right) => (
+    left[metricKey] - right[metricKey] || left.name.localeCompare(right.name)
+  ));
+  let rank = 0;
+  let previousMetric = null;
+  for (const [index, row] of ordered.entries()) {
+    if (previousMetric === null || !isSameMetric(row[metricKey], previousMetric)) {
+      rank = index + 1;
+    }
+    row[rankKey] = rank;
+    previousMetric = row[metricKey];
+  }
+}
+
+function calculateP1(rows, q5Campuses) {
+  const byCampus = new Map(q5Campuses.map((campus) => [
+    campus.name,
+    { totalSales: 0, days: [] }
+  ]));
+
+  for (const sale of rows) {
+    const price = salePrice(sale);
+    if (!isValidPrice(price)) continue;
+    const campus = sale.university.trim();
+    const summary = byCampus.get(campus);
+    if (!summary) {
+      throw new Error(`Unknown campus area on listing ${sale.listing_id}.`);
+    }
+    summary.totalSales += 1;
+    const days = daysOnMarket(sale);
+    if (days !== null) summary.days.push(days);
+  }
+
+  const summaries = q5Campuses.map((campus) => {
+    const sample = byCampus.get(campus.name);
+    if (!sample || sample.totalSales === 0 || sample.days.length === 0) {
+      throw new Error(`The P1 comparison has no computable days on market for ${campus.name}.`);
+    }
+    const missingCount = sample.totalSales - sample.days.length;
+    const correctMedian = median(sample.days);
+    if (
+      campus.daysCount !== sample.days.length ||
+      campus.daysMedian === null ||
+      !isSameMetric(correctMedian, campus.daysMedian)
+    ) {
+      throw new Error(`The P1 correct median does not match Q5 for ${campus.name}.`);
+    }
+    const incorrectMedian = median([
+      ...sample.days,
+      ...Array(missingCount).fill(0)
+    ]);
+    const reductionDays = correctMedian - incorrectMedian;
+    return {
+      name: campus.name,
+      totalSales: sample.totalSales,
+      computedCount: sample.days.length,
+      missingCount,
+      missingPercentage: (missingCount / sample.totalSales) * 100,
+      genuineZeroCount: sample.days.filter((days) => days === 0).length,
+      correctMedian,
+      incorrectMedian,
+      reductionDays,
+      reductionPercentage: correctMedian > 0
+        ? (reductionDays / correctMedian) * 100
+        : null
+    };
+  });
+
+  assignP1Ranks(summaries, "correctMedian", "correctRank");
+  assignP1Ranks(summaries, "incorrectMedian", "incorrectRank");
+  return summaries;
+}
+
+function buildP1Discussion(rows) {
+  const iowa = rows.find((row) => row.name === "The University of Iowa");
+  if (!iowa) {
+    throw new Error("The P1 discussion requires University of Iowa results.");
+  }
+  const numberWords = [
+    "zero", "one", "two", "three", "four", "five",
+    "six", "seven", "eight", "nine", "ten", "eleven"
+  ];
+  const ordinalWords = [
+    "", "first", "second", "third", "fourth", "fifth",
+    "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh"
+  ];
+  const slowestPosition = rows.length - iowa.correctRank + 1;
+  const slowestOrdinal = ordinalWords[slowestPosition] ?? `${slowestPosition}th`;
+  const campusCount = numberWords[rows.length] ?? rows.length.toLocaleString("en-US");
+  const correctTieCount = rows.filter(
+    (row) => isSameMetric(row.correctMedian, iowa.correctMedian)
+  ).length;
+  const incorrectTieCount = rows.filter(
+    (row) => isSameMetric(row.incorrectMedian, iowa.incorrectMedian)
+  ).length;
+  const slowestDescription = correctTieCount > 1
+    ? `tied for the ${slowestOrdinal} slowest`
+    : `the ${slowestOrdinal} slowest`;
+  const fastestDescription = incorrectTieCount > 1
+    ? "a tie for the fastest"
+    : "the fastest";
+  const formatDiscussionDays = (days) => formatDecimal(days).replace(/\.0$/, "");
+
+  return [
+    "When comparing housing markets, knowing how quickly homes sell can be just as useful as knowing how much they cost. A buyer looking at a market where homes typically sell within a week might feel more pressure to make an offer than someone looking in a market where homes take nearly a month to sell. However, these comparisons depend on how much we actually know about each sale.",
+    `The University of Iowa is a particularly interesting example. About ${formatPercent(iowa.missingPercentage)} of its recorded sales are missing the information needed to calculate days on market. If we were to treat these missing values as zero, the median would fall from ${formatDiscussionDays(iowa.correctMedian)} days to just ${formatDiscussionDays(iowa.incorrectMedian)} days. Iowa would go from having ${slowestDescription} housing market among the ${campusCount} campus areas to having ${fastestDescription}. Nothing about the housing market itself has changed, but a buyer looking at these numbers could come away with a completely different impression of how competitive it is.`,
+    "Throughout this website, I have excluded sales with missing dates when calculating days on market, while retaining properties that genuinely went under contract on the day they were listed. There is still a limitation to this approach. The dataset documentation notes that properties without listing records are more likely to include new construction and off-market sales. This means that the homes we exclude may be quite different from those we retain. While excluding missing values avoids making assumptions about how quickly these properties sold, the resulting median should be understood as a measure of market activity among homes with recorded listing histories, rather than the entire housing market."
+  ];
+}
+
+function renderP1Table(table, rows, sortState, largestReduction) {
+  const ordered = [...rows].sort((left, right) => {
+    let comparison;
+    if (sortState.key === "campus") {
+      comparison = left.name.localeCompare(right.name);
+    } else {
+      comparison = left[sortState.key] - right[sortState.key];
+    }
+    return comparison
+      ? comparison * (sortState.direction === "asc" ? 1 : -1)
+      : left.name.localeCompare(right.name);
+  });
+
+  const body = table.querySelector("tbody");
+  body.replaceChildren();
+  for (const summary of ordered) {
+    const row = makeElement("tr", "");
+    if (isSameMetric(summary.reductionDays, largestReduction)) {
+      row.classList.add("p1-table-winner");
+    }
+    const campusCell = makeElement("th", "", summary.name);
+    campusCell.scope = "row";
+    row.append(campusCell);
+    row.append(makeElement("td", "", summary.totalSales.toLocaleString("en-US")));
+
+    const missingCell = makeElement("td");
+    missingCell.append(
+      makeElement("span", "p1-cell-primary", formatPercent(summary.missingPercentage)),
+      makeElement(
+        "span",
+        "p1-cell-secondary",
+        `${summary.missingCount.toLocaleString("en-US")} missing`
+      )
+    );
+    row.append(missingCell);
+
+    for (const approach of [
+      { median: summary.correctMedian, count: summary.computedCount, rank: summary.correctRank, label: "with DOM" },
+      { median: summary.incorrectMedian, count: summary.totalSales, rank: summary.incorrectRank, label: "in sample" }
+    ]) {
+      const medianCell = makeElement("td");
+      medianCell.append(
+        makeElement("span", "p1-cell-primary", `${formatDecimal(approach.median)} days`),
+        makeElement(
+          "span",
+          "p1-cell-secondary",
+          `n = ${approach.count.toLocaleString("en-US")} · Rank ${approach.rank}`
+        )
+      );
+      row.append(medianCell);
+    }
+    const reductionCell = makeElement("td");
+    reductionCell.append(
+      makeElement("span", "p1-cell-primary", `${formatDecimal(summary.reductionDays)} days`),
+      makeElement(
+        "span",
+        "p1-cell-secondary",
+        summary.reductionPercentage === null
+          ? "N/A"
+          : `${formatPercent(summary.reductionPercentage)} ${summary.reductionDays < 0 ? "increase" : "reduction"}`
+      )
+    );
+    row.append(reductionCell);
+    body.append(row);
+  }
+
+  for (const header of table.querySelectorAll("thead th[data-sort-key]")) {
+    const isSorted = header.dataset.sortKey === sortState.key;
+    header.setAttribute(
+      "aria-sort",
+      isSorted ? (sortState.direction === "asc" ? "ascending" : "descending") : "none"
+    );
+  }
+}
+
+function initializeP1(rows, q5Campuses) {
+  const summaries = calculateP1(rows, q5Campuses);
+  const largestReduction = Math.max(...summaries.map((summary) => summary.reductionDays));
+  const discussion = document.querySelector("#p1-discussion");
+  discussion.replaceChildren(
+    ...buildP1Discussion(summaries).map((text) => makeElement("p", "", text))
+  );
+
+  const table = document.querySelector("#p1-table");
+  const sortState = { key: "reductionDays", direction: "desc" };
+  const render = () => renderP1Table(table, summaries, sortState, largestReduction);
+  table.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-sort-key]");
+    if (!button) return;
+    const key = button.dataset.sortKey;
+    if (sortState.key === key) {
+      sortState.direction = sortState.direction === "asc" ? "desc" : "asc";
+    } else {
+      sortState.key = key;
+      sortState.direction = "asc";
+    }
+    render();
+  });
+  render();
+}
+
 async function loadReport() {
   const status = document.querySelector("#status");
   const error = document.querySelector("#error");
@@ -1814,6 +2026,7 @@ async function loadReport() {
     initializeQ8(rows, result.cities);
     initializeQ9(rows, result.cities);
     initializeQ10(rows, result.campuses);
+    initializeP1(rows, result.campuses);
 
     status.className = "status status-ready";
     status.setAttribute("aria-busy", "false");

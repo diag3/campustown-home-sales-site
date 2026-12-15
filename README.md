@@ -1,6 +1,6 @@
 # The College Town Index
 
-The College Town Index is a data-driven report on home sales in 18 college towns and 11 campus areas. Its ten questions compare city sale prices, price distributions and rankings, year-over-year median changes, days on market, property tax burden, sale prices by exact bedroom count, selected-price market speed, monthly sales activity, and campus distance under selected budget and bedroom conditions.
+The College Town Index is a data-driven report on home sales in 18 college towns and 11 campus areas. Its ten questions compare city sale prices, price distributions and rankings, year-over-year median changes, days on market, property tax burden, sale prices by exact bedroom count, selected-price market speed, monthly sales activity, and campus distance under selected budget and bedroom conditions. An Insights section follows the questions with a P1 analysis of how missing dates affect days-on-market comparisons and a P2 reflection on working with a coding agent.
 
 ## Site files
 

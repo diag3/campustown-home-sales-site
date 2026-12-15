@@ -226,3 +226,35 @@ Copy this outline for each entry:
 - **Asked:** Confirm the independent Q10 calculation for University of Illinois Urbana-Champaign at a $400,000 maximum budget and at least 3 bedrooms, ensure the ECDF preserves tied-distance percentages instead of forcing the median to 50%, document the verification, and confirm Q1–Q9 and the original datasets remain unchanged.
 - **Agent produced:** Recalculated the default Q10 result in JavaScript and checked its cumulative counts and percentages at the seven distances supplied by the user.
 - **Checked or changed:** JavaScript matches the independent totals: 2,601 qualifying sales, 2,601 valid distances, 0 missing distances, and a 2.8-mile median. Cumulative values match at 1 mile (126; 4.84%), 2 miles (708; 27.22%), 2.8 miles (1,394; 53.59%), 3 miles (1,583; 60.86%), 4 miles (2,287; 87.93%), 5 miles (2,564; 98.58%), and 9 miles (2,601; 100.00%). There are 118 sales exactly at 2.8 miles; the ECDF retains the observed jump from 1,276 sales at or below 2.7 miles to 1,394 at or below 2.8 miles. Thus the median reference is at 2.8 miles, while the empirical cumulative percentage there remains 53.59%, not artificially set to 50%. The JavaScript and independent Python tie counts agree. Q1–Q9 code and answers remain unchanged; no original dataset file was modified.
+
+## 2026-12-15: Added P1 missing-data comparison insight
+
+- **Asked:** Add an Insights section after Q10 to compare correct days-on-market (DOM) medians with a hypothetical zero-filled calculation, quantify missing-date coverage, show both ranking methods, and explain the limitations without changing Q1–Q10 or the original datasets.
+- **Agent produced:** Added the P1 discussion and a six-column sortable comparison table. The table shows total valid-price sales, missing DOM share and count, correct and hypothetical medians with observation counts and competition ranks, and both the reduction in days and percentage reduction. The largest-reduction campus is highlighted. The 269-word discussion distinguishes the bias caused by assumed zeros from remaining selection bias when rows without computable DOM are excluded; it does not claim the correct median represents every completed sale or infer the direction of remaining bias. README overview now mentions Insights/P1.
+- **Checked or changed:** Independently recalculated the analysis directly from the original CSV in Python, using sale prices from $10,000 through $5,000,000 inclusive and grouping by campus area. Of 35,371 valid-price sales, DOM was computable for 28,028 and missing for 7,343 (20.8%). There were 383 genuine zero-day sales and no nonblank malformed dates. The Python results are:
+
+  | Campus area | Valid sales | DOM usable | Missing DOM | Correct median | Zero-filled median | Reduction | Reduction % | Rank correct → zero-filled |
+  | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+  | Purdue University | 4,612 | 3,896 | 15.5% | 10.0 | 5.0 | 5.0 | 50.0% | 6 → 3 |
+  | The Pennsylvania State University | 1,348 | 908 | 32.6% | 8.0 | 4.0 | 4.0 | 50.0% | 5 → 2 |
+  | The University of Iowa | 1,909 | 1,248 | 34.6% | 23.5 | 3.0 | 20.5 | 87.2% | 9 → 1 |
+  | The University of North Carolina at Chapel Hill | 3,002 | 2,408 | 19.8% | 10.0 | 6.0 | 4.0 | 40.0% | 6 → 7 |
+  | University of California, Davis | 941 | 792 | 15.8% | 11.0 | 8.0 | 3.0 | 27.3% | 8 → 9 |
+  | University of Florida | 5,619 | 4,505 | 19.8% | 25.0 | 14.0 | 11.0 | 44.0% | 10 → 10 |
+  | University of Georgia | 2,805 | 2,278 | 18.8% | 27.0 | 17.0 | 10.0 | 37.0% | 11 → 11 |
+  | University of Illinois Urbana-Champaign | 3,663 | 2,868 | 21.7% | 7.0 | 5.0 | 2.0 | 28.6% | 1 → 3 |
+  | University of Michigan | 3,007 | 2,448 | 18.6% | 7.0 | 5.0 | 2.0 | 28.6% | 1 → 3 |
+  | University of Virginia | 2,759 | 2,049 | 25.7% | 7.0 | 5.0 | 2.0 | 28.6% | 1 → 3 |
+  | University of Wisconsin-Madison | 5,706 | 4,628 | 18.9% | 7.0 | 6.0 | 1.0 | 14.3% | 1 → 7 |
+
+  The correct fastest tie is Illinois, Michigan, Virginia and Wisconsin-Madison at 7.0 days; zero-filling makes Iowa fastest at 3.0 days and changes ranks for 9 of 11 campus areas. Iowa has the largest reduction (20.5 days, 87.2%) and the highest missing share; Purdue has the lowest missing share (15.5%). JavaScript matched the independent Python counts, percentages, medians, reductions and ranks for all 11 campus areas, and its Approach A medians and sample counts match Q5.
+
+  Browser checks confirmed all 11 table rows, all six sort controls and sorting in both directions, the Iowa highlight remaining in place after sorting, reduction percentages for every campus, and the 269-word discussion. Q1–Q10 answer text remained unchanged during P1 table interactions. At 375px, 390px, 768px and 1440px, the document width matched the viewport; the table uses its own horizontal scroll at narrow widths instead of overflowing the page. No browser errors occurred. `git diff --check` passed, and `git diff` confirmed all five original dataset files are unchanged. No commit or push was made.
+
+  **Follow-up wording update:** Replaced the discussion with the requested three-paragraph prose, while interpolating the University of Iowa's missing share, medians, ranking position and campus count from the calculated results. Renamed the two median headers as requested. Browser verification confirmed the displayed paragraphs match the data-derived text, the headings are exact, and no content overflows the page at 375px, 390px, 768px or 1440px. The table scrolls internally at narrower widths.
+
+## 2026-12-15: Added P2 coding agent reflection
+
+- **Asked:** Add the supplied reflection verbatim as P2, titled “Working with a coding agent,” within Insights; preserve its four paragraph breaks and keep it visually consistent with P1. Confirm Q1–Q10 and the original datasets remain unchanged.
+- **Agent produced:** Added P2 after P1 using the existing Insights heading and discussion styles. Updated the README overview to mention both insights.
+- **Checked or changed:** Compared the browser-rendered P2 paragraphs to the supplied text; all four paragraphs match verbatim. Browser checks confirmed P1 and P2 headings and copy use matching font, size and color, all Q1–Q10 sections remain present, and the page has no horizontal overflow at 375px, 390px, 768px or 1440px. No Q1–Q10 calculation code or original dataset file was changed. `git diff --check` passed.
