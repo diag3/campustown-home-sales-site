@@ -2967,6 +2967,11 @@ async function loadReport() {
     if (result.cities.length !== 18 || result.campuses.length !== 11) {
       throw new Error(`Expected 18 cities and 11 campus areas; found ${result.cities.length} and ${result.campuses.length}.`);
     }
+    const validPriceMedian = median(
+      rows
+        .filter((row) => isValidPrice(salePrice(row)))
+        .map((row) => salePrice(row))
+    );
 
     renderQ1(result.cities);
     renderQ2(result.cities);
@@ -2981,10 +2986,19 @@ async function loadReport() {
     initializeP1(rows, result.campuses);
     const prepareMarketMap = initializeMarketExplorer(rows);
 
+    document.querySelector("#summary-recorded-sales").textContent =
+      result.totalRows.toLocaleString("en-US");
+    document.querySelector("#summary-city-count").textContent =
+      result.cities.length.toLocaleString("en-US");
+    document.querySelector("#summary-campus-count").textContent =
+      result.campuses.length.toLocaleString("en-US");
+    document.querySelector("#summary-median-price").textContent =
+      formatCurrency(validPriceMedian);
+
     status.className = "status status-ready";
     status.setAttribute("aria-busy", "false");
     status.querySelector(".status-indicator").setAttribute("aria-hidden", "true");
-    status.lastChild.textContent = ` Analysis complete: ${result.totalRows.toLocaleString("en-US")} sales, ${result.validCount.toLocaleString("en-US")} valid-price sales, ${result.cities.length} cities and ${result.campuses.length} campus areas.`;
+    status.hidden = true;
     report.hidden = false;
     window.requestAnimationFrame(prepareMarketMap);
   } catch (caught) {

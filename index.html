@@ -20,8 +20,13 @@
       <span class="wordmark-mark" aria-hidden="true">C</span>
       <span>The College Town Index</span>
     </a>
+    <nav class="primary-nav" aria-label="Main navigation">
+      <a href="#market-analysis">Market Analysis</a>
+      <a href="#market-explorer">Market Explorer</a>
+      <a href="#insights">Insights</a>
+      <a href="#data-methods">Data &amp; Methods</a>
+    </nav>
     <div class="header-tools">
-      <span class="header-note">College-town housing report <span aria-hidden="true">/</span> Part 2</span>
       <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Enable dark mode" aria-pressed="false">
         <span class="theme-toggle-track" aria-hidden="true"><span></span></span>
         <span>Dark mode</span>
@@ -34,10 +39,9 @@
     <section class="hero" aria-labelledby="page-title">
       <p class="eyebrow">A data report on place, price &amp; property</p>
       <h1 id="page-title">The College Town <em>Index</em></h1>
-      <div class="report-meta" aria-label="Report scope">
-        <span><strong>18</strong> cities</span>
-        <span><strong>11</strong> campus areas</span>
-        <span><strong>Q1–Q6</strong> fixed · <strong>Q7–Q10</strong> interactive</span>
+      <div class="hero-actions">
+        <a class="hero-link hero-link-primary" href="#market-explorer">Explore housing markets</a>
+        <a class="hero-link hero-link-secondary" href="#market-analysis">View the analysis</a>
       </div>
     </section>
 
@@ -48,10 +52,25 @@
     <div id="error" class="error-message" role="alert" hidden></div>
 
     <div id="report" hidden>
-      <div class="scope-note">
-        <span class="scope-icon" aria-hidden="true">i</span>
-        <p>Q1–Q6 always use the complete dataset. Q7–Q10 selections update only their own sections; they do not affect one another.</p>
-      </div>
+      <section class="editorial-stats" aria-label="Dataset at a glance">
+        <div class="editorial-stat">
+          <strong id="summary-recorded-sales">—</strong>
+          <span>Recorded sales</span>
+        </div>
+        <div class="editorial-stat">
+          <strong id="summary-city-count">—</strong>
+          <span>Cities and towns</span>
+        </div>
+        <div class="editorial-stat">
+          <strong id="summary-campus-count">—</strong>
+          <span>Campus areas</span>
+        </div>
+        <div class="editorial-stat">
+          <strong id="summary-median-price">—</strong>
+          <span>Median sale price</span>
+          <small>Valid-price sales</small>
+        </div>
+      </section>
 
       <section class="report-section market-explorer-section" id="market-explorer" aria-labelledby="market-explorer-title">
         <div class="section-heading">
@@ -61,7 +80,7 @@
             <h2 id="market-explorer-title">Market Explorer</h2>
           </div>
         </div>
-        <p class="market-explorer-intro">Filter valid-price sales across campus areas, years, bedrooms, prices, distances and garage status.</p>
+        <p class="market-explorer-intro">Explore housing markets based on your budget, preferred location and housing needs.</p>
         <div class="market-explorer-controls" aria-label="Market Explorer filters">
           <label class="market-field" for="market-campus">
             <span>Campus area</span>
@@ -124,7 +143,7 @@
             <p class="market-range-limits" id="market-distance-limits"></p>
           </fieldset>
           <div class="market-filter-actions">
-            <p class="market-filter-help">Every selection uses AND logic. The valid-price rule is always applied.</p>
+            <p class="market-filter-help">Results reflect all your selected filters.</p>
             <div class="market-filter-buttons">
               <button type="button" class="market-reset-button" id="market-reset">Reset filters</button>
               <button type="button" class="market-copy-button" id="market-copy-link">Copy link</button>
@@ -236,7 +255,7 @@
       </section>
 
       <section class="report-section" id="q1" aria-labelledby="q1-title">
-        <div class="section-heading">
+        <div class="section-heading" id="market-analysis">
           <span class="question-number">Q1</span>
           <div>
             <p class="section-kicker">City price leaders</p>
@@ -316,6 +335,7 @@
             <h2 id="q7-title">Which city has the lowest median for a selected bedroom count?</h2>
           </div>
         </div>
+        <p class="question-filter-note">Filters in Q7–Q10 update only the question where they appear; they do not change other analyses.</p>
         <p class="answer" id="q7-answer" aria-live="polite"></p>
         <div class="q7-controls">
           <label for="bedroom-count">Bedroom count</label>
@@ -568,7 +588,7 @@
         </article>
       </section>
 
-      <section class="methods" aria-labelledby="methods-title">
+      <section class="methods" id="data-methods" aria-labelledby="methods-title">
         <h2 id="methods-title">Data and Methods</h2>
         <h3>About the data</h3>
         <p>The College Town Index draws on 35,442 completed home sales across 18 cities and towns surrounding 11 university campuses in the United States. The data was collected from public property listings in March 2026. Although many of the property details also appear in county records, the information has not been independently verified against those records.</p>
