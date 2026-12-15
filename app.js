@@ -261,7 +261,7 @@ function makeAxis(container, values, formatValue) {
   const track = makeElement("div", "axis-track");
   values.forEach((value, index) => {
     const tick = makeElement("span", "axis-tick", formatValue(value));
-    tick.style.left = `${(index / (values.length - 1)) * 100}%`;
+    tick.style.left = `${values.length === 1 ? 0 : (index / (values.length - 1)) * 100}%`;
     track.append(tick);
   });
   row.append(track, document.createElement("span"));
@@ -590,6 +590,147 @@ function renderQ6(campuses) {
   ));
 }
 
+function getBedroomCount(row) {
+  const raw = row.beds?.trim() ?? "";
+  if (!raw) return null;
+  const value = Number(raw);
+  return Number.isInteger(value) ? value : null;
+}
+
+function renderQ7Chart(target, bedroomCount, rows, noDataCities, winners, hasAnySales) {
+  const highestMedian = rows.length ? Math.max(...rows.map((city) => city.median)) : 0;
+  const maxValue = highestMedian > 0
+    ? Math.ceil(highestMedian / 250000) * 250000
+    : 0;
+  const axisMaximum = maxValue || 1;
+  const tickValues = maxValue
+    ? [0, maxValue / 4, maxValue / 2, maxValue * 0.75, maxValue]
+    : [0];
+
+  renderBars(target, {
+    title: `Median sale price for exactly ${bedroomCount} ${bedroomCount === 1 ? "bedroom" : "bedrooms"}`,
+    subtitle: hasAnySales
+      ? "Sorted lowest to highest · valid prices only · lowest median highlighted"
+      : "No qualifying sales for this bedroom count",
+    axisTitle: "Median sale price (USD)",
+    rows: rows.map((city) => ({
+      label: city.label,
+      median: city.median,
+      count: city.count,
+      highlight: winners.has(city.key) ? "winner" : ""
+    })),
+    maxValue: axisMaximum,
+    tickValues,
+    formatAxis: formatCompactCurrency,
+    series: [{ key: "median", label: "Median", format: formatCurrency }]
+  });
+
+  const rowList = target.querySelector(".bar-rows");
+  for (const city of noDataCities) {
+    const row = makeElement("div", "bar-row no-data");
+    row.append(makeElement("span", "bar-label", city.label));
+    row.append(makeElement("div", "bar-plot"));
+    const values = makeElement("div", "bar-values");
+    values.append(makeElement("span", "", "No data"));
+    values.append(makeElement("span", "observation-count", "n = 0"));
+    row.append(values);
+    rowList.append(row);
+  }
+
+  if (rows.some((city) => city.count < 10)) {
+    target.append(makeElement(
+      "p",
+      "chart-footnote",
+      "Small samples with fewer than 10 qualifying sales are shown, but their medians should be interpreted with caution."
+    ));
+  }
+}
+
+function initializeQ7(rows, cities) {
+  const select = document.querySelector("#bedroom-count");
+  const counts = [...new Set(rows.map(getBedroomCount).filter((value) => value !== null))]
+    .sort((a, b) => a - b);
+  if (!counts.includes(3)) {
+    throw new Error("The dataset has no rows reporting exactly 3 bedrooms.");
+  }
+
+  for (const count of counts) {
+    const option = makeElement(
+      "option",
+      "",
+      `${count} ${count === 1 ? "bedroom" : "bedrooms"}`
+    );
+    option.value = String(count);
+    select.append(option);
+  }
+  select.value = "3";
+
+  const update = () => {
+    const selectedCount = Number(select.value);
+    const pricesByCity = new Map(cities.map((city) => [city.key, []]));
+    for (const sale of rows) {
+      if (getBedroomCount(sale) !== selectedCount) continue;
+      const price = salePrice(sale);
+      if (!isValidPrice(price)) continue;
+      const key = cityKey(sale);
+      const prices = pricesByCity.get(key);
+      if (!prices) throw new Error(`Unknown city grouping for listing ${sale.listing_id}.`);
+      prices.push(price);
+    }
+
+    const cityResults = cities.map((city) => {
+      const prices = pricesByCity.get(city.key);
+      return {
+        key: city.key,
+        label: city.label,
+        count: prices.length,
+        median: prices.length ? median(prices) : null
+      };
+    });
+    const withData = cityResults
+      .filter((city) => city.median !== null)
+      .sort((a, b) => a.median - b.median || a.label.localeCompare(b.label));
+    const noDataCities = cityResults
+      .filter((city) => city.median === null)
+      .sort((a, b) => a.label.localeCompare(b.label));
+
+    if (withData.length === 0) {
+      document.querySelector("#q7-answer").textContent =
+        `No sales with exactly ${selectedCount} ${selectedCount === 1 ? "bedroom" : "bedrooms"} meet the valid price rule ($10,000–$5,000,000). Try another bedroom count.`;
+    } else {
+      const lowestMedian = withData[0].median;
+      const winners = withData.filter((city) => isSameMetric(city.median, lowestMedian));
+      const winnerKeys = new Set(winners.map((city) => city.key));
+      const winnerText = winners
+        .map((city) => `${city.label} (${city.count.toLocaleString("en-US")} qualifying ${city.count === 1 ? "sale" : "sales"})`)
+        .join("; ");
+      document.querySelector("#q7-answer").textContent =
+        `For exactly ${selectedCount} ${selectedCount === 1 ? "bedroom" : "bedrooms"}, ${winnerText} ${winners.length === 1 ? "has" : "are tied for"} the lowest median sale price of ${formatCurrency(lowestMedian)}.`;
+      renderQ7Chart(
+        document.querySelector("#q7-chart"),
+        selectedCount,
+        withData,
+        noDataCities,
+        winnerKeys,
+        true
+      );
+      return;
+    }
+
+    renderQ7Chart(
+      document.querySelector("#q7-chart"),
+      selectedCount,
+      [],
+      noDataCities,
+      new Set(),
+      false
+    );
+  };
+
+  select.addEventListener("change", update);
+  update();
+}
+
 async function loadReport() {
   const status = document.querySelector("#status");
   const error = document.querySelector("#error");
@@ -610,6 +751,7 @@ async function loadReport() {
     renderQ4(result.campuses);
     renderQ5(result.campuses);
     renderQ6(result.campuses);
+    initializeQ7(rows, result.cities);
 
     status.className = "status status-ready";
     status.setAttribute("aria-busy", "false");

@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="A data-driven report on home sales in 18 college towns and 11 campus areas.">
-  <title>Beyond the Campus | College-Town Home Sales</title>
+  <meta name="description" content="The College Town Index: a data-driven report on home sales in 18 college towns and 11 campus areas.">
+  <title>The College Town Index | College-Town Home Sales</title>
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,9 +14,9 @@
 </head>
 <body>
   <header class="site-header">
-    <a class="wordmark" href="#top" aria-label="Beyond the Campus home">
-      <span class="wordmark-mark" aria-hidden="true">B</span>
-      <span>Beyond the Campus</span>
+    <a class="wordmark" href="#top" aria-label="The College Town Index home">
+      <span class="wordmark-mark" aria-hidden="true">C</span>
+      <span>The College Town Index</span>
     </a>
     <span class="header-note">College-town housing report <span aria-hidden="true">/</span> Part 2</span>
   </header>
@@ -24,12 +24,12 @@
   <main id="top">
     <section class="hero" aria-labelledby="page-title">
       <p class="eyebrow">A data report on place, price &amp; property</p>
-      <h1 id="page-title">Beyond the <em>Campus</em></h1>
-      <p class="hero-copy">What do home sales reveal about the housing markets around America's college towns? Six questions, answered with recorded sales data.</p>
+      <h1 id="page-title">The College Town <em>Index</em></h1>
+      <p class="hero-copy">What do home sales reveal about the housing markets around America's college towns? Seven questions, answered with recorded sales data.</p>
       <div class="report-meta" aria-label="Report scope">
         <span><strong>18</strong> cities</span>
         <span><strong>11</strong> campus areas</span>
-        <span><strong>Q1–Q6</strong> fixed analysis</span>
+        <span><strong>Q1–Q6</strong> fixed · <strong>Q7</strong> interactive</span>
       </div>
     </section>
 
@@ -118,6 +118,23 @@
         <div class="chart-panel" id="q6-chart"></div>
       </section>
 
+      <section class="report-section" id="q7" aria-labelledby="q7-title">
+        <div class="section-heading">
+          <span class="question-number">Q7</span>
+          <div>
+            <p class="section-kicker">Price by bedroom count</p>
+            <h2 id="q7-title">Which city has the lowest median for a selected bedroom count?</h2>
+          </div>
+        </div>
+        <p class="answer" id="q7-answer" aria-live="polite"></p>
+        <div class="q7-controls">
+          <label for="bedroom-count">Bedroom count</label>
+          <select id="bedroom-count" aria-describedby="bedroom-count-help"></select>
+          <p class="control-note" id="bedroom-count-help">Choose an exact bedroom count. Sales outside the valid price range are excluded.</p>
+        </div>
+        <div class="chart-panel" id="q7-chart"></div>
+      </section>
+
       <aside class="methods" aria-labelledby="methods-title">
         <p class="section-kicker">Reading the data</p>
         <h2 id="methods-title">Definitions &amp; limits</h2>
@@ -127,6 +144,7 @@
           <li><strong>Days on market:</strong> contract date minus list date. Only sales with both dates are included; blanks are not zero.</li>
           <li><strong>Year-over-year:</strong> year and month come from sale date. Each year's median uses valid prices.</li>
           <li><strong>Tax burden:</strong> 100 × eligible annual tax total ÷ eligible sale-price total; each included tax is greater than zero and less than 10% of its sale price. This is a ratio of sums, not an average of individual ratios.</li>
+          <li><strong>Q7 bedroom count:</strong> An exact match on the reported bedroom count; blank values are excluded, not treated as zero. Q7 does not change the fixed Q1–Q6 results.</li>
           <li>Sales are never deduplicated by street address. The dataset's <code>listing_id</code> identifies each row; <code>home_type</code> is not used to define property groups.</li>
         </ul>
       </aside>
@@ -135,7 +153,7 @@
     <footer class="site-footer">
       <p>Source: College-town home sales dataset, version 1.0 (2026). University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026.</p>
       <p>Figures are calculated in the browser from the complete CSV dataset. <a href="docs/data_description_sheet.md">Read the data description and quality notes</a>.</p>
-      <span class="footer-mark">BEYOND THE CAMPUS <span aria-hidden="true">·</span> Q1–Q6</span>
+      <span class="footer-mark">THE COLLEGE TOWN INDEX <span aria-hidden="true">·</span> Q1–Q7</span>
     </footer>
   </main>
 </body>

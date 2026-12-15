@@ -35,3 +35,27 @@ Copy this outline for each entry:
 - **Asked:** "Now let's build the first working version of Part 2, focusing on Q1 through Q6."
 - **Agent produced:** Replaced the Part 1 page with a responsive "Beyond the Campus" report for Q1–Q6, split into HTML, CSS and JavaScript. Added data-driven charts and written findings for price medians, mean/median gaps, ranking changes, year-over-year median changes, days on market and property tax burden. Updated the README with the site's calculation rules and data limitations.
 - **Checked or changed:** Independently calculated the results from all 35,442 CSV rows using Python; 35,371 prices meet the inclusive $10,000–$5,000,000 rule. Compared the browser-side findings with the Python results and checked the report, charts, mobile layout and data-load error state in a browser. A screenshot caught an initial chart styling issue that made all bars appear highlighted; the styling was corrected and rechecked. The original five dataset files and GitHub Pages workflow were not changed.
+
+## 2026-12-15: Renamed the website
+
+- **Asked:** 'Rename the website to "The College Town Index" throughout the website, browser tab title and README. Preserve the existing visual style for now, as we will redesign the website later.'
+- **Agent produced:** Updated the visible brand, heading, accessible home label, favicon-adjacent wordmark initial, browser tab title, metadata description, footer and README to "The College Town Index" without changing the existing design.
+- **Checked or changed:** Verified the updated title and branding in the page markup and searched for remaining visible occurrences of the previous name. Kept the earlier agent-log entry as a historical record.
+
+## 2026-12-15: Added interactive Q7 bedroom analysis
+
+- **Asked:** "Q7: For a selected number of bedrooms (exactly that number), which city has the lowest median sale price? Show every city's median sale price and number of sales for that bedroom count."
+- **Agent produced:** Added a Q7 bedroom-count selector populated from reported dataset values, defaulting to three bedrooms. The Q7 calculation filters to exact bedroom counts and valid prices, displays all 18 cities in a low-to-high chart, highlights all lowest-median ties, and labels cities without qualifying sales as "No data." Updated the README and data notes.
+- **Checked or changed:** Independently calculated all city medians and counts in Python for 1–5 bedrooms. Compared SHA-256 checksums of every rendered city, median and count row with the Python output; all five selections matched. Browser tests confirmed the 3-bedroom default, immediate answer/chart updates, unchanged Q1–Q6 output for every selection, three no-data cities for one bedroom, a friendly no-qualifying-sales message, and responsive widths at desktop and mobile sizes. The original dataset files were not changed.
+
+## 2026-12-15: Verified all Q7 bedroom options
+
+- **Asked:** "Please verify that: All 19 bedroom counts appear in the Q7 dropdown, sorted numerically. The dropdown options are generated dynamically from the original dataset rather than hardcoded. Unusual bedroom counts are not arbitrarily excluded."
+- **Agent produced:** Added a Q7 chart note explaining that medians based on fewer than 10 qualifying sales remain visible and should be interpreted with caution. No rows were excluded.
+- **Checked or changed:** Independently calculated every city's median and qualifying-sale count in Python for all 19 observed bedroom counts (1–16, 30, 31 and 34). SHA-256 checksums of all 18 rendered city rows matched the Python output for all 19 selections; the 3-bedroom default and Q1–Q6 answers remained unchanged. Confirmed no observed bedroom count has zero valid-price sales, so tested the friendly empty-results state using a temporary test-only option; it produced 18 "No data" rows. Verified the one-bedroom selection's three cities without data, the small-sample note, mobile width and numeric dropdown order. Original dataset files were not modified.
+
+## 2026-12-15: Recorded independent Q7 verification
+
+- **Asked:** "I independently verified Q7 using Python directly on the original CSV. For exactly three bedrooms, Champaign, IL has the lowest median sale price of $215,000 across 1,106 qualifying sales. The visible city-level medians and sales counts match the website. Document this independent verification in AGENT_LOG.md."
+- **Agent produced:** Recorded the user's independent Python verification of the three-bedroom Q7 result.
+- **Checked or changed:** The reported lowest median and qualifying-sale count agree with the previously verified website result. Preserved the scope to the requested Q7 implementation, website rename and this log update; the original dataset files were not changed.

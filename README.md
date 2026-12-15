@@ -1,6 +1,6 @@
-# Beyond the Campus
+# The College Town Index
 
-Beyond the Campus is a data-driven report on home sales in 18 college towns and 11 campus areas. Its first six questions compare city sale prices, price distributions and rankings, year-over-year median changes, days on market, and property tax burden.
+The College Town Index is a data-driven report on home sales in 18 college towns and 11 campus areas. Its first seven questions compare city sale prices, price distributions and rankings, year-over-year median changes, days on market, property tax burden, and sale prices by exact bedroom count.
 
 ## Site files
 
@@ -16,7 +16,7 @@ Set GitHub Pages to use **GitHub Actions** as its source. The existing "Publish 
 
 Valid sale prices are $10,000 through $5,000,000, inclusive. Q2 uses all rows without price restrictions, and Q3 compares unrestricted mean-price rankings with rankings using valid prices. Each city is identified by its city and state; campus areas use the `university` column.
 
-Days on market is `contract_date` minus `list_date`, using only rows with both dates. Year-over-year medians use the year from `sale_date`. Tax burden is calculated as 100 times the sum of eligible annual taxes divided by the sum of the corresponding sale prices; taxes must be greater than zero and strictly less than 10% of sale price. Missing dates are not treated as zero, and sales are never deduplicated by address.
+Days on market is `contract_date` minus `list_date`, using only rows with both dates. Year-over-year medians use the year from `sale_date`. Tax burden is calculated as 100 times the sum of eligible annual taxes divided by the sum of the corresponding sale prices; taxes must be greater than zero and strictly less than 10% of sale price. Q7 filters to an exact, reported bedroom count; missing bedroom values are excluded rather than treated as zero, and changing the Q7 selection does not affect Q1–Q6. City medians with fewer than 10 qualifying sales remain included and are flagged for caution. Missing dates are not treated as zero, and sales are never deduplicated by address.
 
 The source contains known data-quality limitations, including impossible prices, unreliable `home_type` values, repeated street addresses, missing dates that are not random, and implausible property attributes. Read [the data description sheet](docs/data_description_sheet.md) for definitions and full details. No original dataset file is changed.
 
